@@ -3,9 +3,9 @@ import type { AstrogationProps, MapInstance } from "../../src/instance.tsx";
 import type { MapRoute, World as MapWorld } from "../../src/world.ts";
 import { loadHomeWorld } from "./home.ts";
 import type { ChartShip } from "../../src/ui/shipMark.ts";
-import { bordersShown, consumeMapFocus, consumeWindowFocus, exploreFilters, mapFocus, mapWindowFocus, replaceFilters, reportMapView, reportSelection, selectedWorld, selectionNotice, setBorders, subscribeExplore, type MapFocus } from "./astro.ts";
+import { bordersShown, consumeMapFocus, consumeWindowFocus, exploreFilters, mapFocus, mapWindowFocus, replaceFilters, reportMapView, reportSelection, selectedWorld, selectionNotice, setBorders, setShips, shipsShown, subscribeExplore, type MapFocus } from "./astro.ts";
 import { loginChartCenter, recallScene, rememberCamera, rememberQuery, restoredScene } from "./sceneState.ts";
-import { resolveShipMarks, watchShipActors } from "./shipMarks.ts";
+import { openShipActor, resolveShipMarks, shipsAtSystems, watchShipActors, type SystemShip } from "./shipMarks.ts";
 
 interface Memory {
   currentWorld: MapWorld | null;
@@ -77,7 +77,9 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
   const [route, setRoute] = useState(memory.route);
   const [filters, setFilters] = useState(() => exploreFilters());
   const [borders, setBorderState] = useState(() => bordersShown());
-  const [ships, setShips] = useState<ChartShip[]>([]);
+  const [showShips, setShowShips] = useState(() => shipsShown());
+  const [ships, setShipMarks] = useState<ChartShip[]>([]);
+  const [systemShips, setSystemShips] = useState<SystemShip[]>(() => shipsAtSystems());
   const [aimed, setAimed] = useState(() => mapFocus());
   const [windowAimed, setWindowAimed] = useState(() => mapWindowFocus());
   const [picked, setPicked] = useState(() => selectionNotice());
@@ -108,15 +110,17 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
     let current = true;
     let ticket = 0;
     const loadShips = () => {
+      if (current) setSystemShips(shipsAtSystems());
       const mine = ++ticket;
       void resolveShipMarks().then((marks) => {
-        if (current && mine === ticket) setShips(marks);
+        if (current && mine === ticket) setShipMarks(marks);
       });
     };
     loadShips();
     const stopExplore = subscribeExplore(() => {
       setFilters(exploreFilters());
       setBorderState(bordersShown());
+      setShowShips(shipsShown());
       setAimed(mapFocus());
       setWindowAimed(mapWindowFocus());
       setPicked(selectionNotice());
@@ -184,6 +188,8 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
             filters,
             borders,
             setBorders,
+            showShips,
+            setShowShips: setShips,
             focus: sceneCamera ? aimed.focus : windowAimed.focus,
             focusId: sceneCamera ? aimed.focusId : windowAimed.focusId,
             setFilters: replaceFilters,
@@ -194,6 +200,8 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
             selectionId: picked.selectionId,
             chartHex: sceneCamera ? loginChartCenter(currentWorld) : null,
             ships,
+            systemShips,
+            openShip: openShipActor,
             restore: sceneCamera ? restoredScene() : freeRestore(),
             reportQuery: sceneCamera ? rememberQuery : undefined,
             reportCamera: sceneCamera ? rememberCamera : undefined,

@@ -203,6 +203,7 @@ declare global {
     pack?: string | null;
     flags?: Record<string, Record<string, unknown> | undefined>;
     getFlag?(scope: string, key: string): unknown;
+    sheet?: { render?: (force?: boolean) => Promise<unknown> };
     folder?: { id?: string } | string | null;
     system?: {
       moduleBay?: Record<string, unknown>;

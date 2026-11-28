@@ -65,6 +65,10 @@ export interface ExploreMapControl {
   filters: { tech: string | null; starport: string | null; trade: readonly string[] };
   borders: boolean;
   setBorders: (shown: boolean) => void;
+  /** Whether blueprint ships are drawn. The dev page omits this. */
+  showShips?: boolean;
+  /** Show or hide blueprint ships. The dev page omits this. */
+  setShowShips?: (shown: boolean) => void;
   focus: { sector: string; hex: string; worldX: number | null; worldY: number | null } | null;
   focusId: number;
   setFilters: (filters: { tech: string | null; starport: string | null; trade: readonly string[] }) => void;
@@ -97,6 +101,10 @@ export interface ExploreMapControl {
   chartHex?: { worldX: number; worldY: number } | null;
   /** Blueprint ships drawn on the explore chart. The dev page omits this. */
   ships?: readonly ChartShip[];
+  /** Blueprint ships that can be opened from a world summary. The dev page omits this. */
+  systemShips?: readonly { id: string; name: string; sector: string; hex: string }[];
+  /** Open the ship actor for an id from systemShips. The dev page omits this. */
+  openShip?: (id: string) => void;
 }
 
 /** A search hit already knows where the world sits, even when the loaded record does not. */
@@ -145,13 +153,23 @@ function SheetTitle({ name, zone, onHide }: { name: string; zone?: string; onHid
   );
 }
 
+/** Ships whose current system is this world. */
+function shipsAt(world: World, listed: ExploreMapControl["systemShips"]): { id: string; name: string }[] {
+  if (!listed || !world.sector || !world.hex) return [];
+  const sector = world.sector.trim().toLowerCase();
+  const hex = world.hex.trim().toLowerCase();
+  return listed.filter((ship) => ship.sector.trim().toLowerCase() === sector && ship.hex.trim().toLowerCase() === hex);
+}
+
 /** The world sheet, or a short note when the world is not on Traveller Map. */
-function PlaceProfile({ world, profile, error, compact = false, onHide }: {
+function PlaceProfile({ world, profile, error, compact = false, onHide, ships = [], onOpenShip }: {
   world: World;
   profile: Profile | null;
   error: string;
   compact?: boolean;
   onHide?: () => void;
+  ships?: readonly { id: string; name: string }[];
+  onOpenShip?: (id: string) => void;
 }) {
   if (world.manual || !world.sector || !world.hex) {
     return (
@@ -162,7 +180,7 @@ function PlaceProfile({ world, profile, error, compact = false, onHide }: {
       </div>
     );
   }
-  if (profile) return <WorldProfile profile={profile} compact={compact} onHide={onHide} />;
+  if (profile) return <WorldProfile profile={profile} compact={compact} onHide={onHide} ships={ships} onOpenShip={onOpenShip} />;
   return (
     <div className="world-profile">
       <SheetTitle name={world.name} onHide={onHide} />
@@ -482,6 +500,8 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
         error={exploreSheet.error}
         compact={tools != null}
         onHide={hideSheet}
+        ships={shipsAt(exploreWorld, mapControl?.systemShips)}
+        onOpenShip={mapControl?.openShip}
       />
     </div>
   ) : null;
@@ -596,8 +616,8 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
       ) : null}
     </div>
   ) : null;
-  const sheetHere = shownHere ? <PlaceProfile world={shownHere} profile={hereSheet.profile} error={hereSheet.error} compact={tools != null} /> : null;
-  const sheetThere = shownThere ? <PlaceProfile world={shownThere} profile={destinationSheet.profile} error={destinationSheet.error} compact={tools != null} /> : null;
+  const sheetHere = shownHere ? <PlaceProfile world={shownHere} profile={hereSheet.profile} error={hereSheet.error} compact={tools != null} ships={shipsAt(shownHere, mapControl?.systemShips)} onOpenShip={mapControl?.openShip} /> : null;
+  const sheetThere = shownThere ? <PlaceProfile world={shownThere} profile={destinationSheet.profile} error={destinationSheet.error} compact={tools != null} ships={shipsAt(shownThere, mapControl?.systemShips)} onOpenShip={mapControl?.openShip} /> : null;
   const tradeTable = trade && shownHere && shownThere ? trade(shownHere, shownThere) : null;
   if (tools) {
     const sheets = exploring ? (exploreProfile ?? <p className="meta">No world selected.</p>) : here ? (

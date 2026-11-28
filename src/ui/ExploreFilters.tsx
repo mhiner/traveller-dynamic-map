@@ -14,6 +14,8 @@ interface FilterControl {
   borders: boolean;
   setBorders: (shown: boolean) => void;
   setFilters: (filters: { tech: string | null; starport: string | null; trade: readonly string[] }) => void;
+  showShips?: boolean;
+  setShowShips?: (shown: boolean) => void;
 }
 
 /** The shade a host control describes, before the panel has rendered. */
@@ -39,6 +41,7 @@ export function ExploreFilters({ control, onChange }: { control: FilterControl |
   const [tradeCodesOn, setTradeCodesOn] = useState(() => (control?.filters.trade.length ?? 0) > 0);
   const [tradeCodes, setTradeCodes] = useState<string[]>(() => [...(control?.filters.trade ?? [])]);
   const [bordersOn, setBordersOn] = useState(() => control?.borders ?? true);
+  const [shipsOn, setShipsOn] = useState(() => control?.showShips ?? false);
   const publish = (next: { techOn: boolean; techCode: string; starportOn: boolean; starportCode: string; trade: string[] }) => {
     control?.setFilters({
       tech: next.techOn ? next.techCode : null,
@@ -64,6 +67,10 @@ export function ExploreFilters({ control, onChange }: { control: FilterControl |
     if (!control) return;
     setBordersOn(control.borders);
   }, [control?.borders]);
+  useEffect(() => {
+    if (!control?.setShowShips) return;
+    setShipsOn(control.showShips === true);
+  }, [control?.showShips]);
   const report = (next: { techOn: boolean; techCode: string; starportOn: boolean; starportCode: string; trade: string[]; bordersOn: boolean }) => {
     onChange({
       minTech: next.techOn ? Number.parseInt(next.techCode, 16) : null,
@@ -157,6 +164,20 @@ export function ExploreFilters({ control, onChange }: { control: FilterControl |
           />
           Draw borders
         </label>
+        {control?.setShowShips ? (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={shipsOn}
+              onChange={(event) => {
+                const on = event.currentTarget.checked;
+                setShipsOn(on);
+                control?.setShowShips?.(on);
+              }}
+            />
+            Draw ships
+          </label>
+        ) : null}
       </div>
       {tradeCodesOn ? <div className="trade-filters">
         {FIND_TRADE_CODES.map((code) => (

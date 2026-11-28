@@ -12,11 +12,46 @@ export function shipDesignActive(): boolean {
   return game.modules?.get(SHIP_MODULE)?.active === true;
 }
 
+/** A blueprint ship whose current system is known. */
+export interface SystemShip {
+  id: string;
+  name: string;
+  sector: string;
+  hex: string;
+}
+
+/** Blueprint ships with a current system. Attached breakaway hulls stay off the list. */
+export function shipsAtSystems(): SystemShip[] {
+  if (!shipDesignActive()) return [];
+  const ships = worldShips();
+  const attached = attachedBreakawayIds(ships);
+  const listed: SystemShip[] = [];
+  for (const actor of ships) {
+    if (attached.has(actor.id)) continue;
+    const place = readPlace(actor);
+    if (!place) continue;
+    listed.push({
+      id: actor.id,
+      name: actor.name.trim() || "Ship",
+      sector: place.sector,
+      hex: place.hex,
+    });
+  }
+  listed.sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
+  return listed;
+}
+
+/** Open the ship actor sheet. A missing actor or sheet does nothing. */
+export function openShipActor(id: string): void {
+  const actor = worldShips().find((item) => item.id === id);
+  const render = actor?.sheet?.render;
+  if (render) void render.call(actor.sheet, true);
+}
+
 /** Blueprint ships on the chart. Hidden, and empty, unless ship design is active. */
 export async function resolveShipMarks(): Promise<ChartShip[]> {
   if (!shipDesignActive() || !shipsShown()) return [];
-  const actors = game.actors?.contents ?? [];
-  const ships = actors.filter((actor) => actor.type === SHIP_TYPE && !actor.pack);
+  const ships = worldShips();
   const carried = carriedIds(ships);
   const groups = new Map<string, ChartShip>();
   for (const actor of ships) {
@@ -50,6 +85,33 @@ export function watchShipActors(onChange: () => void): () => void {
     Hooks.off("updateActor", updated);
     Hooks.off("deleteActor", deleted);
   };
+}
+
+/** World ship actors. Compendium copies are not on the map. */
+function worldShips(): FoundryActor[] {
+  const actors = game.actors?.contents ?? [];
+  return actors.filter((actor) => actor.type === SHIP_TYPE && !actor.pack);
+}
+
+/** Breakaway hulls joined to a parent. A detached hull stays in the system list. */
+function attachedBreakawayIds(ships: readonly FoundryActor[]): Set<string> {
+  const ids = new Set<string>();
+  for (const ship of ships) {
+    const bay = ship.system?.breakawayBay;
+    if (!bay) continue;
+    for (const [id, entry] of Object.entries(bay)) {
+      if (!id || !breakawayAttached(entry)) continue;
+      ids.add(id);
+    }
+  }
+  return ids;
+}
+
+/** A bay entry is joined unless it was explicitly detached. */
+function breakawayAttached(entry: unknown): boolean {
+  if (entry == null || entry === false || entry === 0) return false;
+  if (typeof entry !== "object") return true;
+  return (entry as { attached?: unknown }).attached !== false;
 }
 
 /** Actor ids stored in another ship's module bay or breakaway bay. */

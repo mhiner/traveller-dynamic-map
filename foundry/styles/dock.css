@@ -320,6 +320,43 @@ body.traveller-astrogation-open #scene-controls {
   width: auto;
 }
 
+.traveller-astrogation .system-ships,
+.traveller-astrogation-dock .system-ships {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.traveller-astrogation button.ship-name,
+.traveller-astrogation-dock button.ship-name,
+.application .window-content button.ship-name {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.traveller-astrogation button.ship-name:hover,
+.traveller-astrogation-dock button.ship-name:hover,
+.application .window-content button.ship-name:hover {
+  color: var(--accent);
+  border-color: transparent;
+  background: transparent;
+}
+
 .traveller-astrogation-dock .trade-codes,
 .traveller-astrogation-modal .explore-world .trade-codes {
   display: flex;

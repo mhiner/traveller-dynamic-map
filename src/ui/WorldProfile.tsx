@@ -1,7 +1,14 @@
 import type { WorldProfile as Profile } from "../worldProfile.ts";
 
 /** The surveyed world: name, profile digits, trade codes, and bases. `onHide` makes the name and zone collapse the sheet. */
-export function WorldProfile({ profile, compact = false, onHide }: { profile: Profile; compact?: boolean; onHide?: () => void }) {
+export function WorldProfile({ profile, compact = false, onHide, ships = [], onOpenShip }: {
+  profile: Profile;
+  compact?: boolean;
+  onHide?: () => void;
+  /** Ships at this system. A name opens that ship when onOpenShip is set. */
+  ships?: readonly { id: string; name: string }[];
+  onOpenShip?: (id: string) => void;
+}) {
   return (
     <div className={`world-profile zone-${profile.zone}`}>
       <header className="world-profile-head">
@@ -68,6 +75,20 @@ export function WorldProfile({ profile, compact = false, onHide }: { profile: Pr
       {profile.tradeCodes.length > 0 ? (
         <p className="trade-codes">{profile.tradeCodes.map((code) => <span key={code} className="trade-code">{code}</span>)}</p>
       ) : <p className="meta">{profile.uwp === "???????-?" ? "Unknown" : "None recorded"}</p>}
+      {ships.length > 0 ? (
+        <>
+          <h3>Ships</h3>
+          <ul className="system-ships">
+            {ships.map((ship) => (
+              <li key={ship.id}>
+                {onOpenShip ? (
+                  <button type="button" className="ship-name" onClick={() => onOpenShip(ship.id)}>{ship.name}</button>
+                ) : ship.name}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   );
 }
