@@ -18,5 +18,8 @@
   "TRAVELLER_ASTROGATION.Settings.CompendiumOnly.Hint": "Do not call Traveller Map. The map, find, and routes stay inside the sectors saved in Sector Data.",
   "TRAVELLER_ASTROGATION.Settings.ImportSectors.Name": "Import sector data",
   "TRAVELLER_ASTROGATION.Settings.ImportSectors.Label": "Import sectors",
-  "TRAVELLER_ASTROGATION.Settings.ImportSectors.Hint": "Save every sector in a grid box to the Sector Data compendium, including borders and trade routes. A sector already stored is kept, and the World Index is rebuilt."
+  "TRAVELLER_ASTROGATION.Settings.ImportSectors.Hint": "Save every sector in a grid box to the Sector Data compendium, including borders and trade routes. A sector already stored is kept, and the World Index is rebuilt.",
+  "TRAVELLER_ASTROGATION.Controls.MapWindow.Title": "Map window",
+  "TRAVELLER_ASTROGATION.Keybindings.MapWindow.Name": "Map window",
+  "TRAVELLER_ASTROGATION.Keybindings.MapWindow.Hint": "Open or close the astrogation map window."
 }

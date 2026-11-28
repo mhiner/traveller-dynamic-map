@@ -42,6 +42,11 @@ export interface AstrogationProps {
    */
   selectedOutline?: boolean;
   /**
+   * Side of the explore chart where the system sheet sits.
+   * `right` also lets that sheet collapse. Omitted values keep it on the left.
+   */
+  sheetSide?: "left" | "right";
+  /**
    * When set, the find bar and world sheets render into this element instead of beside the map.
    * `portal` is the host renderer’s createPortal. The library does not depend on Preact.
    */
@@ -82,6 +87,12 @@ export interface ExploreMapControl {
   reportQuery?: (query: string) => void;
   /** Records the explore-map zoom and pan. The dev page omits this. */
   reportCamera?: (view: { zoom: number; x: number; y: number }) => void;
+  /**
+   * World selected on a chart that shares this control.
+   * A new id selects that world here without moving this camera. The dev page omits this.
+   */
+  selection?: { sector: string; hex: string; worldX: number | null; worldY: number | null } | null;
+  selectionId?: number;
   /** Hex the first chart was built around. The dev page omits this. */
   chartHex?: { worldX: number; worldY: number } | null;
   /** Blueprint ships drawn on the explore chart. The dev page omits this. */
@@ -123,28 +134,45 @@ function useMappedProfile(world: World | null): { profile: Profile | null; error
   return { profile, error };
 }
 
+/** The world name, and the zone when the sheet can be collapsed. */
+function SheetTitle({ name, zone, onHide }: { name: string; zone?: string; onHide?: () => void }) {
+  if (!onHide) return <h2>{name}</h2>;
+  return (
+    <button type="button" className="sheet-toggle" aria-expanded={true} onClick={onHide}>
+      <h2>{name}</h2>
+      {zone ? <span className="zone-badge">{zone}</span> : null}
+    </button>
+  );
+}
+
 /** The world sheet, or a short note when the world is not on Traveller Map. */
-function PlaceProfile({ world, profile, error, compact = false }: { world: World; profile: Profile | null; error: string; compact?: boolean }) {
+function PlaceProfile({ world, profile, error, compact = false, onHide }: {
+  world: World;
+  profile: Profile | null;
+  error: string;
+  compact?: boolean;
+  onHide?: () => void;
+}) {
   if (world.manual || !world.sector || !world.hex) {
     return (
       <div className="world-profile">
-        <h2>{world.name}</h2>
+        <SheetTitle name={world.name} onHide={onHide} />
         <p className="meta">{world.uwp} · {world.zone} · {world.tradeCodes.join(" ") || "No trade codes"}</p>
         <p className="meta">This location is not on Traveller Map.</p>
       </div>
     );
   }
-  if (profile) return <WorldProfile profile={profile} compact={compact} />;
+  if (profile) return <WorldProfile profile={profile} compact={compact} onHide={onHide} />;
   return (
     <div className="world-profile">
-      <h2>{world.name}</h2>
+      <SheetTitle name={world.name} onHide={onHide} />
       {error ? <p className="error">{error}</p> : <p className="meta">Loading the world profile…</p>}
     </div>
   );
 }
 
 /** Search, the explore map, and the route view. A host with tools keeps the sheet in the dock and the chart on the board. */
-export function Astrogation({ jumpRating, currentWorld, destination, route, inJump, occupiedSectors, trade, zoomMin, zoomMax, dark, routePlanning, selectedOutline = false, tools, mapControl = null }: AstrogationProps) {
+export function Astrogation({ jumpRating, currentWorld, destination, route, inJump, occupiedSectors, trade, zoomMin, zoomMax, dark, routePlanning, selectedOutline = false, sheetSide = "left", tools, mapControl = null }: AstrogationProps) {
   const restored = mapControl?.restore ?? null;
   const [query, setQuery] = useState(() => restored?.query ?? "");
   const [hits, setHits] = useState<SearchHit[]>([]);
@@ -164,6 +192,8 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
   const [exploreWorld, setExploreWorld] = useState<World | null>(restored?.selected ?? restored?.center ?? null);
   const [mapCenter, setMapCenter] = useState<World | null>(restored?.center ?? null);
   const [mapFocus, setMapFocus] = useState(0);
+  const [sheetOpen, setSheetOpen] = useState(true);
+  const [finderOpen, setFinderOpen] = useState(true);
   const selectTicket = useRef(0);
   const routeAbort = useRef<AbortController | null>(null);
   const here = currentWorld;
@@ -187,6 +217,14 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
     setExploring(true);
     void selectExplored(target.sector, target.hex, true, target);
   }, [mapControl?.focusId]);
+
+  const selectionId = mapControl?.selectionId ?? 0;
+  useEffect(() => {
+    const target = mapControl?.selection;
+    if (!target || selectionId === 0) return;
+    if (exploreWorld && !exploreWorld.manual && exploreWorld.sector === target.sector && exploreWorld.hex === target.hex) return;
+    void selectExplored(target.sector, target.hex, false, target, { clearQuery: false });
+  }, [selectionId]);
 
   const reportQueryRef = useRef(mapControl?.reportQuery);
   reportQueryRef.current = mapControl?.reportQuery;
@@ -301,7 +339,13 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
   }
 
   /** Load a world onto the explore map. A newer selection drops this one. */
-  async function selectExplored(sector: string, hex: string, recenter: boolean, at?: { worldX: number | null; worldY: number | null }) {
+  async function selectExplored(
+    sector: string,
+    hex: string,
+    recenter: boolean,
+    at?: { worldX: number | null; worldY: number | null },
+    options?: { clearQuery?: boolean },
+  ) {
     const ticket = ++selectTicket.current;
     try {
       const loaded = await loadWorld(sector, hex);
@@ -313,7 +357,7 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
         setMapFocus((current) => current + 1);
       }
       setError("");
-      clearSearch();
+      if (options?.clearQuery !== false) clearSearch();
     } catch (reason) {
       if (ticket !== selectTicket.current) return;
       setError(reason instanceof Error ? reason.message : "Could not load that world");
@@ -428,39 +472,20 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
   const exploreReady = Boolean(
     exploring && exploreWorld && mapCenter && exploreWorld.worldX !== null && mapCenter.worldX !== null && mapCenter.worldY !== null,
   );
-  const exploreProfile = exploreReady && exploreWorld ? (
+  const sheetOnRight = sheetSide === "right";
+  const hideSheet = sheetOnRight ? () => setSheetOpen(false) : undefined;
+  const exploreProfile = exploreReady && exploreWorld && (!sheetOnRight || sheetOpen) ? (
     <div className="explore-world">
-      <PlaceProfile world={exploreWorld} profile={exploreSheet.profile} error={exploreSheet.error} compact={tools != null} />
-    </div>
-  ) : null;
-  const exploreMap = exploreReady && mapCenter && mapCenter.worldX !== null && mapCenter.worldY !== null ? (
-    <div className="explore-map-slot">
-      <ExploreMap
-        worldX={mapCenter.worldX}
-        worldY={mapCenter.worldY}
-        focus={mapFocus}
-        keep={sectorsToKeep()}
-        minTech={shade.minTech}
-        minStarport={shade.minStarport}
-        tradeCodes={shade.tradeCodes}
-        drawBorders={shade.drawBorders}
-        dark={darkMap}
-        zoomMin={zoomMin}
-        zoomMax={zoomMax}
-        chartHex={mapControl?.chartHex ?? null}
-        restore={restored?.camera ?? null}
-        onView={mapControl?.reportCamera}
-        onSelect={(sector, hex) => void selectExplored(sector, hex, false)}
-        selected={selectedOutline && exploreWorld && !exploreWorld.manual && exploreWorld.sector && exploreWorld.hex
-          ? { sector: exploreWorld.sector, hex: exploreWorld.hex }
-          : null}
-        ships={mapControl?.ships ?? []}
+      <PlaceProfile
+        world={exploreWorld}
+        profile={exploreSheet.profile}
+        error={exploreSheet.error}
+        compact={tools != null}
+        onHide={hideSheet}
       />
     </div>
   ) : null;
-  const sheetHere = shownHere ? <PlaceProfile world={shownHere} profile={hereSheet.profile} error={hereSheet.error} compact={tools != null} /> : null;
-  const sheetThere = shownThere ? <PlaceProfile world={shownThere} profile={destinationSheet.profile} error={destinationSheet.error} compact={tools != null} /> : null;
-  const tradeTable = trade && shownHere && shownThere ? trade(shownHere, shownThere) : null;
+  const sheetClass = sheetOnRight && exploreReady && exploreWorld ? ` sheet-end${sheetOpen ? "" : " sheet-collapsed"}` : "";
   const finder = (
     <div className="world-search">
       <h2>
@@ -499,6 +524,81 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
       </ul>
     </div>
   );
+  const showChart = exploreReady && mapCenter !== null && mapCenter.worldX !== null && mapCenter.worldY !== null;
+  const exploreMap = showChart || sheetOnRight ? (
+    <div className="explore-map-slot">
+      {showChart && mapCenter && mapCenter.worldX !== null && mapCenter.worldY !== null ? (
+        <ExploreMap
+          worldX={mapCenter.worldX}
+          worldY={mapCenter.worldY}
+          focus={mapFocus}
+          keep={sectorsToKeep()}
+          minTech={shade.minTech}
+          minStarport={shade.minStarport}
+          tradeCodes={shade.tradeCodes}
+          drawBorders={shade.drawBorders}
+          dark={darkMap}
+          zoomMin={zoomMin}
+          zoomMax={zoomMax}
+          chartHex={mapControl?.chartHex ?? null}
+          restore={restored?.camera ?? null}
+          onView={mapControl?.reportCamera}
+          onSelect={(sector, hex) => void selectExplored(sector, hex, false)}
+          selected={selectedOutline && exploreWorld && !exploreWorld.manual && exploreWorld.sector && exploreWorld.hex
+            ? { sector: exploreWorld.sector, hex: exploreWorld.hex }
+            : null}
+          ships={mapControl?.ships ?? []}
+        />
+      ) : (
+        <p className="meta map-wait">Search for a world.</p>
+      )}
+      {sheetOnRight ? (
+        <div className="map-overlay">
+          {finderOpen ? (
+            <div className="map-finder">
+              {finder}
+              <button
+                type="button"
+                className="finder-hide"
+                aria-label="Hide search"
+                aria-expanded={true}
+                onClick={() => setFinderOpen(false)}
+              >
+                {">"}
+              </button>
+            </div>
+          ) : null}
+          <div className="map-overlay-body">
+            {exploreProfile}
+            {!finderOpen ? (
+              <button
+                type="button"
+                className="sheet-collapse finder-collapse"
+                aria-label="Show search"
+                aria-expanded={false}
+                onClick={() => setFinderOpen(true)}
+              >
+                Search
+              </button>
+            ) : null}
+            {!sheetOpen && exploreWorld ? (
+              <button
+                type="button"
+                className="sheet-collapse"
+                aria-expanded={false}
+                onClick={() => setSheetOpen(true)}
+              >
+                {exploreWorld.name}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+  const sheetHere = shownHere ? <PlaceProfile world={shownHere} profile={hereSheet.profile} error={hereSheet.error} compact={tools != null} /> : null;
+  const sheetThere = shownThere ? <PlaceProfile world={shownThere} profile={destinationSheet.profile} error={destinationSheet.error} compact={tools != null} /> : null;
+  const tradeTable = trade && shownHere && shownThere ? trade(shownHere, shownThere) : null;
   if (tools) {
     const sheets = exploring ? (exploreProfile ?? <p className="meta">No world selected.</p>) : here ? (
       <>
@@ -526,11 +626,19 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
     );
   }
 
+  if (sheetOnRight && exploring) {
+    return (
+      <section className={`explore-screen${sheetClass} map-bleed`}>
+        {exploreMap}
+      </section>
+    );
+  }
+
   return (
     <>
       <section className="panel">{finder}</section>
       {exploring ? (
-        <section className="panel explore-screen">
+        <section className={`panel explore-screen${sheetClass}`}>
           {exploreProfile}
           {exploreMap ?? <p className="meta">Search for a world.</p>}
         </section>

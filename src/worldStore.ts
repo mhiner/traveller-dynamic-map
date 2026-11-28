@@ -275,6 +275,19 @@ export async function cacheSector(
 
 /** Sectors stored for a zoomed-out explore map, above the configured limit. */
 const exploreOverflow = new Set<string>();
+/** Charts currently on screen. Overflow sectors stay until the last one closes. */
+let exploreCharts = 0;
+
+/** Keep overflow sectors while this chart is mounted. Call the result when it closes. */
+export function holdExploreSectors(): () => void {
+  exploreCharts += 1;
+  let dropped = false;
+  return () => {
+    if (dropped) return;
+    dropped = true;
+    exploreCharts -= 1;
+  };
+}
 
 /** Forget which sectors were stored past the limit. The rows themselves stay until they are released. */
 export function clearExploreOverflow(): void {
@@ -310,8 +323,9 @@ async function storeSector(
   return { status: "ready" };
 }
 
-/** Drop sectors the explore map stored past the limit. Sectors a ship occupies stay. The limit stays. */
+/** Drop sectors the explore map stored past the limit. A chart that is still open keeps them. The limit stays. */
 export function releaseExploreSectors(keep: readonly string[] = []): Promise<void> {
+  if (exploreCharts > 0) return Promise.resolve();
   return enqueue(() => dropExploreOverflow(keep));
 }
 

@@ -16,6 +16,14 @@ declare global {
     scenes: {
       contents?: FoundryScene[];
     } | null;
+    keybindings: {
+      register(namespace: string, action: string, config: {
+        name: string;
+        hint?: string;
+        editable?: Array<{ key: string; modifiers?: string[] }>;
+        onDown?: () => boolean | void;
+      }): void;
+    };
     settings: {
       register(module: string, key: string, config: FoundrySetting): void;
       registerMenu(module: string, key: string, config: FoundrySettingMenu): void;

@@ -5,3 +5,4 @@ dev/.sector-cache/
 foundry/dist/
 foundry/styles/map.css
 foundry/*.zip
+foundry/packs/**

@@ -34,3 +34,5 @@ export const GM_FILTERS = "gmFilters";
 export const SCENE_STATE = "sceneState";
 /** Same-browser copy, so a refresh keeps a view the world has not finished saving. */
 export const SCENE_LOCAL = "sceneLocal";
+/** Keybinding and Token-control id that opens the map window. No key is assigned. */
+export const MAP_WINDOW = "mapWindow";

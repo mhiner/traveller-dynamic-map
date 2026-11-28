@@ -99,9 +99,31 @@
   min-height: 0;
 }
 
+.traveller-astrogation .shell.tools-docked {
+  padding: 0;
+}
+
 .traveller-astrogation .shell.tools-docked .explore-screen {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.traveller-astrogation .shell.tools-docked .explore-map-slot {
+  height: 100%;
+}
+
+.traveller-astrogation .shell.tools-docked .explore-screen > .meta {
+  margin: 0;
+  padding: 1rem;
 }
 
 .traveller-astrogation .ship-body > .panel {

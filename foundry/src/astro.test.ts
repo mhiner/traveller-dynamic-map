@@ -26,6 +26,13 @@ Deno.test("/astro", async (test) => {
     assertEquals(parseAstro("borders on").type, "error");
   });
 
+  await test.step("opens the map window with a bare command", () => {
+    assertEquals(parseAstro("map"), { type: "map" });
+    assertEquals(parseAstro("MAP"), { type: "map" });
+    assertEquals(parseAstro("map now").type, "error");
+    assertEquals(helpText().includes("/astro map — open or close a map window"), true);
+  });
+
   await test.step("toggles ships with a bare command", () => {
     assertEquals(parseAstro("ships"), { type: "ships" });
     assertEquals(parseAstro("SHIPS"), { type: "ships" });

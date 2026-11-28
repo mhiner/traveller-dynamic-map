@@ -5,26 +5,10 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { createMap } from "../../src/instance.tsx";
 import { travellerMapSource } from "../../src/source.ts";
 import { EXPLORE_ZOOM_MAX, EXPLORE_ZOOM_MIN } from "../../src/jumpChart.ts";
-import {
-  COMPENDIUM_DATA,
-  COMPENDIUM_ONLY,
-  DEFAULT_HOME,
-  DEFAULT_JUMP,
-  HOME_SYSTEM,
-  JUMP_RATING,
-  MODULE_ID,
-  ROOT_ID,
-  SCENE_FLAG,
-  ZOOM_MAX,
-  ZOOM_MIN,
-  DARK_MAP,
-  GM_FILTERS,
-  GM_SNAP,
-  SCENE_LOCAL,
-  SCENE_STATE,
-  SELECTED_HEX,
-} from "./constants.ts";
+import {  COMPENDIUM_DATA, COMPENDIUM_ONLY, DEFAULT_HOME, DEFAULT_JUMP, HOME_SYSTEM, JUMP_RATING, MODULE_ID, ROOT_ID,
+  SCENE_FLAG, ZOOM_MAX, ZOOM_MIN, DARK_MAP, GM_FILTERS, GM_SNAP, SCENE_LOCAL, SCENE_STATE, SELECTED_HEX } from "./constants.ts";
 import { Screen } from "./screen.tsx";
+import { installMapControls, installMapWindow, refreshMapWindow } from "./mapWindow.tsx";
 import { hideWorldTab, installWorldTab, openWorldTab, toolsElement, watchWorldTab } from "./sidebar.ts";
 import { installAstroChat, noteGmSync, onGmFiltersSetting, onGmSnapSetting } from "./chat.ts";
 import { setMapOpen } from "./astro.ts";
@@ -46,6 +30,8 @@ const map = createMap({
 
 /** Subscribe to location and destination changes from that map. */
 const listen = map.on.bind(map);
+
+installMapWindow({ view: map.View, listen });
 
 /** The map node on the board. It stays for the session and is detached when the scene closes. */
 let host: HTMLElement | null = null;
@@ -164,6 +150,7 @@ Hooks.once("init", () => {
     default: null
   });
   registerImportMenu();
+  installMapControls();
   installWorldActorSync();
   installSceneMemory();
   const mod = game.modules?.get(MODULE_ID);
@@ -208,7 +195,10 @@ Hooks.on("renderSceneControls", () => {
 });
 
 /** Redraw the map when a setting that changes the first view is saved. */
-function refreshMap(): void {  if (host?.isConnected) void showMap(); }
+function refreshMap(): void {
+  if (host?.isConnected) void showMap();
+  refreshMapWindow();
+}
 
 /** The configured home system, or Regina when the setting is blank. */
 function homeSystem(): string {

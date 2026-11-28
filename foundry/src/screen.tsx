@@ -3,7 +3,7 @@ import type { AstrogationProps, MapInstance } from "../../src/instance.tsx";
 import type { MapRoute, World as MapWorld } from "../../src/world.ts";
 import { loadHomeWorld } from "./home.ts";
 import type { ChartShip } from "../../src/ui/shipMark.ts";
-import { bordersShown, consumeMapFocus, exploreFilters, mapFocus, replaceFilters, reportMapView, reportSelection, setBorders, subscribeExplore } from "./astro.ts";
+import { bordersShown, consumeMapFocus, consumeWindowFocus, exploreFilters, mapFocus, mapWindowFocus, replaceFilters, reportMapView, reportSelection, selectedWorld, selectionNotice, setBorders, subscribeExplore, type MapFocus } from "./astro.ts";
 import { loginChartCenter, recallScene, rememberCamera, rememberQuery, restoredScene } from "./sceneState.ts";
 import { resolveShipMarks, watchShipActors } from "./shipMarks.ts";
 
@@ -30,8 +30,33 @@ export function currentMapWorld(): MapWorld | null {
   return memory.currentWorld;
 }
 
-/** Astrogation view for the scene. Jump range, zoom, and ink come from module settings. */
-export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoomMax, dark, selectedOutline = false, tools = null }: {
+/** A selected world the map can open on. A focus without coordinates is not one. */
+function worldFromFocus(focus: MapFocus): MapWorld | null {
+  if (focus.worldX === null || focus.worldY === null || !focus.sector || !focus.hex || !focus.name) return null;
+  return {
+    id: `${focus.sector}|${focus.hex}`,
+    name: focus.name,
+    sector: focus.sector,
+    hex: focus.hex,
+    uwp: "",
+    tradeCodes: [],
+    zone: "green",
+    worldX: focus.worldX,
+    worldY: focus.worldY,
+    manual: false,
+  };
+}
+
+/** The selected world, centered, with no saved camera or find text. */
+function freeRestore(): NonNullable<AstrogationProps["mapControl"]>["restore"] {
+  const focus = selectedWorld();
+  const world = focus ? worldFromFocus(focus) : null;
+  if (!world) return null;
+  return { query: "", selected: world, center: world, camera: null };
+}
+
+/** Astrogation view. Jump range, zoom, and ink come from module settings. A free camera does not read or write the scene view. */
+export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoomMax, dark, selectedOutline = false, tools = null, camera = "scene", sheetSide = "left" }: {
   view: MapInstance["View"];
   listen: MapInstance["on"];
   homeName: string;
@@ -41,6 +66,10 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
   dark: boolean;
   selectedOutline?: boolean;
   tools?: AstrogationProps["tools"];
+  /** `scene` keeps the saved pan, zoom, and find text. `free` opens on the selected world and keeps its own camera. */
+  camera?: "scene" | "free";
+  /** Side of the chart for the system sheet. The scene keeps it on the left. */
+  sheetSide?: "left" | "right";
 }) {
   recallScene();
   const [currentWorld, setCurrentWorld] = useState(memory.currentWorld);
@@ -50,6 +79,8 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
   const [borders, setBorderState] = useState(() => bordersShown());
   const [ships, setShips] = useState<ChartShip[]>([]);
   const [aimed, setAimed] = useState(() => mapFocus());
+  const [windowAimed, setWindowAimed] = useState(() => mapWindowFocus());
+  const [picked, setPicked] = useState(() => selectionNotice());
   const homeNameRef = useRef(homeName);
   homeNameRef.current = homeName;
   memory.currentWorld = currentWorld;
@@ -87,6 +118,8 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
       setFilters(exploreFilters());
       setBorderState(bordersShown());
       setAimed(mapFocus());
+      setWindowAimed(mapWindowFocus());
+      setPicked(selectionNotice());
       loadShips();
     });
     const stopActors = watchShipActors(loadShips);
@@ -128,6 +161,7 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
   const occupied = currentWorld && !currentWorld.manual && currentWorld.sector
     ? [currentWorld.sector]
     : [];
+  const sceneCamera = camera === "scene";
 
   return (
     <div className={tools ? "shell tools-docked" : "shell"}>
@@ -139,6 +173,7 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
           dark={dark}
           routePlanning={false}
           selectedOutline={selectedOutline}
+          sheetSide={sheetSide}
           currentWorld={currentWorld}
           destination={destination}
           route={route}
@@ -149,17 +184,19 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
             filters,
             borders,
             setBorders,
-            focus: aimed.focus,
-            focusId: aimed.focusId,
+            focus: sceneCamera ? aimed.focus : windowAimed.focus,
+            focusId: sceneCamera ? aimed.focusId : windowAimed.focusId,
             setFilters: replaceFilters,
-            consumeFocus: consumeMapFocus,
-            reportView: reportMapView,
+            consumeFocus: sceneCamera ? consumeMapFocus : consumeWindowFocus,
+            reportView: sceneCamera ? reportMapView : undefined,
             reportSelection,
-            chartHex: loginChartCenter(currentWorld),
+            selection: picked.selection,
+            selectionId: picked.selectionId,
+            chartHex: sceneCamera ? loginChartCenter(currentWorld) : null,
             ships,
-            restore: restoredScene(),
-            reportQuery: rememberQuery,
-            reportCamera: rememberCamera,
+            restore: sceneCamera ? restoredScene() : freeRestore(),
+            reportQuery: sceneCamera ? rememberQuery : undefined,
+            reportCamera: sceneCamera ? rememberCamera : undefined,
           }}
         />
       </div>

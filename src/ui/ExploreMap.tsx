@@ -3,7 +3,8 @@ import { chartCovers, chartOpenHex, chartRadiusForView, clampExploreZoom, explor
 import { SHIP_IMAGE } from "./shipImage.ts";
 import { placedShips, shipMarkPlacement, type ChartShip } from "./shipMark.ts";
 import { mapInk } from "../mapInk.ts";
-import { loadExploreChart, peekExploreChart, releaseExploreSectors } from "../travellerMap.ts";
+import { loadExploreChart, peekExploreChart } from "../travellerMap.ts";
+import { holdExploreSectors, releaseExploreSectors } from "../worldStore.ts";
 import { WorldIcon } from "./JumpChartMap.tsx";
 
 /** Width of the hex grid stroke, in map pixels. */
@@ -275,7 +276,9 @@ export function ExploreMap({ worldX, worldY, focus, keep, minTech, minStarport, 
   }, [zoomMin, zoomMax]);
 
   useEffect(() => {
+    const dropHold = holdExploreSectors();
     return () => {
+      dropHold();
       void releaseExploreSectors(keepRef.current);
     };
   }, []);

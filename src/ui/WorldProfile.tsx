@@ -1,15 +1,22 @@
 import type { WorldProfile as Profile } from "../worldProfile.ts";
 
-/** The surveyed world: name, profile digits, trade codes, and bases. */
-export function WorldProfile({ profile, compact = false }: { profile: Profile; compact?: boolean }) {
+/** The surveyed world: name, profile digits, trade codes, and bases. `onHide` makes the name and zone collapse the sheet. */
+export function WorldProfile({ profile, compact = false, onHide }: { profile: Profile; compact?: boolean; onHide?: () => void }) {
   return (
     <div className={`world-profile zone-${profile.zone}`}>
       <header className="world-profile-head">
-        <div>
-          <h2>{profile.name}</h2>
-          <p className="meta">Traveller Map · {profile.milieu}</p>
-        </div>
-        <span className="zone-badge">{profile.zoneLabel}</span>
+        {onHide ? (
+          <button type="button" className="sheet-toggle" aria-expanded={true} onClick={onHide}>
+            <h2>{profile.name}</h2>
+            <span className="zone-badge">{profile.zoneLabel}</span>
+          </button>
+        ) : (
+          <div>
+            <h2>{profile.name}</h2>
+            <p className="meta">Traveller Map · {profile.milieu}</p>
+          </div>
+        )}
+        {onHide ? <p className="meta">Traveller Map · {profile.milieu}</p> : <span className="zone-badge">{profile.zoneLabel}</span>}
       </header>
       <dl className="world-facts">
         <dt>Sector / hex</dt>

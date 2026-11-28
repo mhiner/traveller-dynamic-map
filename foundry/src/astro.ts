@@ -28,6 +28,7 @@ export type AstroAction =
   | { type: "route"; jump: number | null; name: string }
   | { type: "borders" }
   | { type: "ships" }
+  | { type: "map" }
   | { type: "snap" }
   | { type: "sync-filters" }
   | { type: "actor"; name: string | null }
@@ -43,6 +44,7 @@ const HELP_LINES = [
   "/astro find <world> — search by name",
   "/astro route j=[1-6] <world> — plot a jump route from the current world; omit j= to use the default jump range.",
   "/astro borders — show or hide political borders",
+  "/astro map — open or close a map window",
   "/astro gm snap — GM only. Center every other player on the world your map is centered on",
   "/astro gm filters — GM only. Give every other player your tech level, starport, and trade-code filters",
   "/astro actor <world> — create a world actor in the worlds compendium, under <sector>/<subsector>. Omit the name to use the selected world.",
@@ -84,6 +86,11 @@ export function parseAstro(input: string): AstroAction {
   if (ships) {
     if (ships[1]?.trim()) return { type: "error", message: "Usage: /astro ships" };
     return { type: "ships" };
+  }
+  const map = text.match(/^map(?:\s+([\s\S]*))?$/i);
+  if (map) {
+    if (map[1]?.trim()) return { type: "error", message: "Usage: /astro map" };
+    return { type: "map" };
   }
   const gm = text.match(/^gm(?:\s+([\s\S]*))?$/i);
   if (gm) return parseGm(gm[1]?.trim() ?? "");
@@ -197,14 +204,20 @@ let filters: ExploreFilters = { ...EMPTY_FILTERS, trade: [] };
 let borders = true;
 /** True while blueprint ships are drawn. Hidden until a player asks. */
 let ships = false;
-/** World a chat command asked the map to center, until the map consumes it. */
+/** World a chat command asked the scene map to center, until that map consumes it. */
 let focus: MapFocus | null = null;
-/** Bumped each time focus changes, so the map notices a second request for the same world. */
+/** Bumped each time the scene focus changes, so the map notices a second request for the same world. */
 let focusId = 0;
+/** World a find asked the map window to center, until that window consumes it. */
+let windowFocus: MapFocus | null = null;
+/** Bumped each time the window focus changes. */
+let windowFocusId = 0;
 /** The world the explore map is centered on. */
 let view: MapFocus | null = null;
 /** The world selected on the explore map. */
 let selected: MapFocus | null = null;
+/** Bumped when the selected world changes, so another chart can follow without recentering. */
+let selectionId = 0;
 /** True while the Astrogation scene is showing the map. */
 let open = false;
 /** Screens that redraw when filters, borders, or the aimed world change. */
@@ -253,9 +266,14 @@ export function toggleShips(): boolean {
   return ships;
 }
 
-/** The world a command asked the map to center, and the id of that request. */
+/** The world a command asked the scene map to center, and the id of that request. */
 export function mapFocus(): { focus: MapFocus | null; focusId: number } {
   return { focus, focusId };
+}
+
+/** The world a find asked the map window to center, and the id of that request. */
+export function mapWindowFocus(): { focus: MapFocus | null; focusId: number } {
+  return { focus: windowFocus, focusId: windowFocusId };
 }
 
 /** The world the explore map last reported as its center. */
@@ -282,6 +300,11 @@ export function selectedWorld(): MapFocus | null {
   return selected ? { ...selected } : null;
 }
 
+/** The selected world, and the id of the change that chose it. */
+export function selectionNotice(): { selection: MapFocus | null; selectionId: number } {
+  return { selection: selected ? { ...selected } : null, selectionId };
+}
+
 /** Remember the selected world. An unchanged world does not schedule a save. */
 export function reportSelection(next: MapFocus): void {
   if (
@@ -293,7 +316,8 @@ export function reportSelection(next: MapFocus): void {
     && selected.worldY === next.worldY
   ) return;
   selected = { ...next };
-  noteExplore();
+  selectionId += 1;
+  emit();
   const hooks = (globalThis as {
     Hooks?: { callAll?: (event: string, payload: MapFocus) => void };
   }).Hooks;
@@ -329,17 +353,31 @@ export function clearFilters(): void {
   replaceFilters({ tech: null, starport: null, trade: [] });
 }
 
-/** Ask the open map to center on this world. */
+/** Ask the scene map to center on this world. */
 export function focusMap(target: MapFocus): void {
   focus = target;
   focusId += 1;
   emit();
 }
 
-/** The map has centered. Clear the request so it does not run again. */
+/** Ask the map window to center on this world. The scene map does not move. */
+export function focusWindow(target: MapFocus): void {
+  windowFocus = target;
+  windowFocusId += 1;
+  emit();
+}
+
+/** The scene map has centered. Clear the request so it does not run again. */
 export function consumeMapFocus(): void {
   if (!focus) return;
   focus = null;
+  emit();
+}
+
+/** The map window has centered. Clear the request so it does not run again. */
+export function consumeWindowFocus(): void {
+  if (!windowFocus) return;
+  windowFocus = null;
   emit();
 }
 

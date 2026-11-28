@@ -20,18 +20,20 @@ body.traveller-astrogation-open #scene-controls {
 }
 
 #sidebar-content > .traveller-astrogation-dock.sidebar-tab {
-  background: var(--sidebar-background, #1a232e);
+  background: rgba(0, 0, 0, 0.8);
   color: var(--ink, #f3ecdf);
   width: var(--sidebar-width, 320px);
   min-height: 0;
   overflow: auto;
+  border-left: 1px solid var(--line, #3a4a5e);
+  border-radius: 0;
 }
 
 .traveller-astrogation-dock {
   height: 100%;
   min-height: 0;
   overflow: auto;
-  background: var(--sidebar-background, #1a232e);
+  background: rgba(0, 0, 0, 0.8);
   --bg: #10151b;
   --panel: #1a232e;
   --panel-2: #222d3b;
@@ -46,7 +48,6 @@ body.traveller-astrogation-open #scene-controls {
   --display: Palatino, "Palatino Linotype", "Book Antiqua", serif;
   color: var(--ink);
   font: 16px/1.45 var(--font);
-  min-height: 0;
 }
 
 .traveller-astrogation-tools {
@@ -55,20 +56,22 @@ body.traveller-astrogation-open #scene-controls {
   gap: 0.75rem;
   width: 100%;
   min-width: 0;
+  padding: 0.75rem;
 }
 
 .traveller-astrogation-dock .panel {
   margin: 0;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0.75rem 0.45rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 
 .traveller-astrogation-dock h2,
 .traveller-astrogation-dock .world-search > h2 {
   font-family: var(--display);
-  font-size: 1.15rem;
+  font-size: 1.35rem;
+  color: var(--ink);
   margin: 0;
   white-space: normal;
 }
@@ -180,40 +183,70 @@ body.traveller-astrogation-open #scene-controls {
   gap: 0.75rem;
 }
 
-.traveller-astrogation-dock .world-profile {
-  padding: 0.7rem 0.45rem;
+/* Shared world-profile styling for both the World sidebar and the map window overlay. */
+.traveller-astrogation-dock .world-profile,
+.traveller-astrogation-modal .explore-world .world-profile {
+  padding: 0.85rem;
 }
 
-.traveller-astrogation-dock .world-facts {
+.traveller-astrogation-dock .world-profile h2,
+.traveller-astrogation-modal .explore-world .world-profile h2 {
+  font-family: var(--display);
+  font-size: 1.35rem;
+  color: var(--ink);
+  margin: 0 0 0.15rem;
+  white-space: normal;
+}
+
+.traveller-astrogation-dock .meta,
+.traveller-astrogation-modal .explore-world .meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.traveller-astrogation-dock .error,
+.traveller-astrogation-modal .explore-world .error {
+  color: var(--bad);
+  margin: 0.5rem 0;
+}
+
+.traveller-astrogation-dock .world-facts,
+.traveller-astrogation-modal .explore-world .world-facts {
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.35rem 0.5rem;
+  gap: 0.4rem 0.75rem;
 }
 
-.traveller-astrogation-dock .world-facts dt {
+.traveller-astrogation-dock .world-facts dt,
+.traveller-astrogation-modal .explore-world .world-facts dt {
   white-space: nowrap;
 }
 
-.traveller-astrogation-dock .world-facts dd {
+.traveller-astrogation-dock .world-facts dd,
+.traveller-astrogation-modal .explore-world .world-facts dd {
   min-width: 0;
   overflow-wrap: break-word;
 }
 
-.traveller-astrogation-dock .world-profile-head {
+.traveller-astrogation-dock .world-profile-head,
+.traveller-astrogation-modal .explore-world .world-profile-head {
   flex-wrap: wrap;
 }
 
-.traveller-astrogation-dock .uwp-head {
+.traveller-astrogation-dock .uwp-head,
+.traveller-astrogation-modal .explore-world .uwp-head {
   flex-wrap: nowrap;
   align-items: baseline;
   justify-content: flex-start;
   gap: 0.75rem;
 }
 
-.traveller-astrogation-dock .uwp-head h3 {
+.traveller-astrogation-dock .uwp-head h3,
+.traveller-astrogation-modal .explore-world .uwp-head h3 {
   flex: 0 0 auto;
 }
 
-.traveller-astrogation-dock .uwp-code {
+.traveller-astrogation-dock .uwp-code,
+.traveller-astrogation-modal .explore-world .uwp-code {
   flex: 1 1 auto;
   min-width: 0;
   margin-left: auto;
@@ -221,35 +254,78 @@ body.traveller-astrogation-open #scene-controls {
   white-space: nowrap;
 }
 
-.traveller-astrogation-dock .uwp-table {
+.traveller-astrogation-dock .uwp-table,
+.traveller-astrogation-modal .explore-world .uwp-table {
   display: table;
   width: 100%;
   max-width: 100%;
   margin: 0.55rem 0 0;
+  background: transparent;
   border-collapse: collapse;
   table-layout: auto;
+  font-variant-numeric: tabular-nums;
   overflow: visible;
 }
 
+.traveller-astrogation-dock .uwp-table thead,
+.traveller-astrogation-modal .explore-world .uwp-table thead {
+  background: transparent;
+  border: 0;
+}
+
+.traveller-astrogation-dock .uwp-table tbody tr:nth-child(even),
+.traveller-astrogation-dock .uwp-table tbody tr:nth-child(odd),
+.traveller-astrogation-modal .explore-world .uwp-table tbody tr:nth-child(even),
+.traveller-astrogation-modal .explore-world .uwp-table tbody tr:nth-child(odd) {
+  background: transparent;
+}
+
 .traveller-astrogation-dock .uwp-table th,
-.traveller-astrogation-dock .uwp-table td {
+.traveller-astrogation-dock .uwp-table td,
+.traveller-astrogation-modal .explore-world .uwp-table th,
+.traveller-astrogation-modal .explore-world .uwp-table td {
   text-align: left;
   vertical-align: top;
-  padding: 0.3rem 0.35rem 0.3rem 0;
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--line);
   white-space: normal;
   overflow-wrap: break-word;
 }
 
+.traveller-astrogation-dock .uwp-table th,
+.traveller-astrogation-modal .explore-world .uwp-table th {
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.traveller-astrogation-dock .uwp-table thead th,
+.traveller-astrogation-modal .explore-world .uwp-table thead th {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+
 .traveller-astrogation-dock .uwp-table th:first-child,
-.traveller-astrogation-dock .uwp-table td:first-child {
+.traveller-astrogation-dock .uwp-table td:first-child,
+.traveller-astrogation-modal .explore-world .uwp-table th:first-child,
+.traveller-astrogation-modal .explore-world .uwp-table td:first-child {
   width: 1%;
   white-space: nowrap;
   padding-right: 0.6rem;
 }
 
 .traveller-astrogation-dock .uwp-table th:last-child,
-.traveller-astrogation-dock .uwp-table td:last-child {
+.traveller-astrogation-dock .uwp-table td:last-child,
+.traveller-astrogation-modal .explore-world .uwp-table th:last-child,
+.traveller-astrogation-modal .explore-world .uwp-table td:last-child {
   width: auto;
+}
+
+.traveller-astrogation-dock .trade-codes,
+.traveller-astrogation-modal .explore-world .trade-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.45rem 0 0;
 }
 
 .chat-message .astro-finds,
@@ -263,6 +339,172 @@ body.game .app .chat-message .astro-finds {
   box-sizing: border-box;
   gap: 0.25rem;
   margin-top: 0.4rem;
+}
+
+/* The map window fills its frame. Foundry's .application .window-content padding is the same specificity, so the application class is included. */
+.application.traveller-astrogation-modal .window-content {
+  position: relative;
+  padding: 0;
+}
+
+.traveller-astrogation-modal .world-profile-head:has(.sheet-toggle) {
+  display: block;
+}
+
+.traveller-astrogation-modal .sheet-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  height: auto;
+  margin: 0 0 0.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  min-height: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.traveller-astrogation-modal .explore-world .sheet-toggle h2 { margin: 0; }
+
+/* Foundry sizes every button to --button-size. That fixed height plus centered text lets the vertical labels paint up into the translucent title bar. */
+.application.traveller-astrogation-modal .window-content button.sheet-collapse {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  bottom: auto;
+  width: 2.5rem;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0.65rem 0.25rem;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 0;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  white-space: nowrap;
+  justify-content: flex-start;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.traveller-astrogation-modal .sheet-collapse:hover {
+  background: rgba(0, 0, 0, 0.9);
+  color: var(--accent);
+}
+
+/* The chart fills the entire window, including behind the search bar and system sheet. */
+.traveller-astrogation-modal .shell {
+  padding: 0;
+}
+
+.traveller-astrogation-modal .explore-screen.map-bleed {
+  --sheet-w: clamp(16rem, 35%, 24rem);
+  --overlay-bg: rgba(0, 0, 0, 0.8);
+  position: relative;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.traveller-astrogation-modal .explore-screen.map-bleed .explore-map-slot {
+  height: 100%;
+}
+
+.traveller-astrogation-modal .map-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.traveller-astrogation-modal .map-overlay-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.traveller-astrogation-modal .explore-screen.map-bleed .explore-world {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--sheet-w);
+  overflow: auto;
+  background: var(--overlay-bg);
+  border-left: 1px solid var(--line);
+  padding: 0.75rem;
+  pointer-events: auto;
+}
+
+.traveller-astrogation-modal .map-finder {
+  flex: 0 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  max-height: 70%;
+  overflow: auto;
+  padding: 0.65rem 0.75rem;
+  background: var(--overlay-bg);
+  border-bottom: 1px solid var(--line);
+  pointer-events: auto;
+}
+
+.traveller-astrogation-modal .map-finder .world-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.traveller-astrogation-modal .finder-hide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  position: sticky;
+  top: 0;
+  width: 2.4rem;
+  min-width: 2.4rem;
+  height: 2.4rem;
+  min-height: 2.4rem;
+  margin: 0;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.traveller-astrogation-modal .explore-screen.map-bleed.sheet-end:not(.sheet-collapsed) .finder-collapse {
+  right: var(--sheet-w);
+}
+
+.traveller-astrogation-modal .explore-screen.map-bleed.sheet-end.sheet-collapsed .finder-collapse {
+  right: 2.5rem;
+}
+
+.traveller-astrogation-modal .map-wait {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 4.5rem 1rem 1rem;
 }
 
 /* Foundry's app button rule sets display:unset, which drops width on these controls. */

@@ -7,6 +7,7 @@ import {
   describeFilters,
   exploreFilters,
   focusMap,
+  focusWindow,
   helpText,
   mapIsOpen,
   mapView,
@@ -24,6 +25,7 @@ import {
 import { DEFAULT_HOME, DEFAULT_JUMP, GM_FILTERS, GM_SNAP, HOME_SYSTEM, JUMP_RATING, MODULE_ID } from "./constants.ts";
 import { loadHomeWorld } from "./home.ts";
 import { currentMapWorld } from "./screen.tsx";
+import { mapWindowOpen, toggleMapWindow } from "./mapWindow.tsx";
 import { shipDesignActive } from "./shipMarks.ts";
 import "./types.ts";
 
@@ -238,6 +240,11 @@ async function handleAstro(text: string): Promise<void> {
       }
       const shown = toggleShips();
       await whisper(shown ? "Ships on." : "Ships off.");
+      return;
+    }
+    if (action.type === "map") {
+      const opening = toggleMapWindow();
+      await whisper(opening ? "Map window open." : "Map window closed.");
       return;
     }
     if (action.type === "snap") {
@@ -486,7 +493,8 @@ function attachFinds(message: unknown, html: HTMLElement): void {
         });
         return;
       }
-      focusMap(hit);
+      if (mapWindowOpen()) focusWindow(hit);
+      else focusMap(hit);
     });
     list.appendChild(button);
   }
