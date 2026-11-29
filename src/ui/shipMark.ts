@@ -1,6 +1,6 @@
 import { HEX_FLAT_HALF, hexPixel, SIZE, type JumpChartView } from "../jumpChart.ts";
 
-/** One blueprint-ship mark. Several ships on a hex share a count. */
+/** One ship mark. Several ships on a hex share a count. */
 export interface ChartShip {
   sector: string;
   hex: string;

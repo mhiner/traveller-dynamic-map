@@ -58,7 +58,7 @@ Deno.test("/astro", async (test) => {
 
   await test.step("lists ships in help only when ship design is active", () => {
     assertEquals(helpText().includes("/astro ships"), false);
-    assertEquals(helpText({ ships: true }).includes("/astro ships — show or hide blueprint ships"), true);
+    assertEquals(helpText({ ships: true }).includes("/astro ships — show or hide Shipyard ships"), true);
   });
 
   await test.step("accepts the GM snap and filter commands", () => {

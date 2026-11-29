@@ -5,14 +5,26 @@ import "./types.ts";
 
 /** Koko's Traveller Ship Design. The previous one-L id is not this module. */
 const SHIP_MODULE = "traveller-blueprint";
-const SHIP_TYPE = `${SHIP_MODULE}.ship`;
+/** Official Mongoose spacecraft type. Shipyard ships are this type with module flags. */
+const SPACECRAFT_TYPE = "spacecraft";
 
 /** True when the ship design module is enabled in this world. */
 export function shipDesignActive(): boolean {
   return game.modules?.get(SHIP_MODULE)?.active === true;
 }
 
-/** A blueprint ship whose current system is known. */
+/**
+ * True when the Shipyard created this spacecraft.
+ * Hand-built official spacecraft stay unmanaged.
+ */
+export function isManagedShip(actor: { type?: string; flags?: Record<string, Record<string, unknown> | undefined> } | null | undefined): boolean {
+  if (!actor || actor.type !== SPACECRAFT_TYPE) return false;
+  const flags = actor.flags?.[SHIP_MODULE] ?? {};
+  if (flags.managed === true) return true;
+  return Array.isArray(flags.designs) && flags.designs.length > 0;
+}
+
+/** A Shipyard ship whose current system is known. */
 export interface SystemShip {
   id: string;
   name: string;
@@ -36,8 +48,8 @@ export interface RoutePlace {
   worldY: number | null;
 }
 
-/** Match world blueprint ships by name. Exact matches win over partial matches. */
-export function findBlueprintShips(name: string): FoundryActor[] {
+/** Match world Shipyard ships by name. Exact matches win over partial matches. */
+export function findManagedShips(name: string): FoundryActor[] {
   if (!shipDesignActive()) return [];
   const query = name.trim().toLowerCase();
   if (!query) return [];
@@ -53,7 +65,7 @@ export function findBlueprintShips(name: string): FoundryActor[] {
   );
 }
 
-/** Look up a single world blueprint ship by actor id. */
+/** Look up a single world Shipyard ship by actor id. */
 export function shipById(id: string): FoundryActor | null {
   if (!shipDesignActive()) return null;
   return worldShips().find((actor) => actor.id === id) ?? null;
@@ -98,7 +110,7 @@ export async function storeShipRoute(actor: FoundryActor, stops: readonly RouteP
   await actor.update(patch, { travelerBlueprintSync: true });
 }
 
-/** Blueprint ships with a current system. Attached breakaway hulls stay off the list. */
+/** Shipyard ships with a current system. Attached breakaway hulls stay off the list. */
 export function shipsAtSystems(): SystemShip[] {
   if (!shipDesignActive()) return [];
   const ships = worldShips();
@@ -126,7 +138,7 @@ export function openShipActor(id: string): void {
   if (render) void render.call(actor.sheet, true);
 }
 
-/** Blueprint ships on the chart. Hidden, and empty, unless ship design is active. */
+/** Shipyard ships on the chart. Hidden, and empty, unless ship design is active. */
 export async function resolveShipMarks(): Promise<ChartShip[]> {
   if (!shipDesignActive() || !shipsShown()) return [];
   const ships = worldShips();
@@ -153,7 +165,7 @@ export async function resolveShipMarks(): Promise<ChartShip[]> {
   return marks;
 }
 
-/** Redraw ship marks when a blueprint actor is created, moved, or deleted. */
+/** Redraw ship marks when a Shipyard ship is created, moved, or deleted. */
 export function watchShipActors(onChange: () => void): () => void {
   const created = Hooks.on("createActor", onChange);
   const updated = Hooks.on("updateActor", onChange);
@@ -165,10 +177,10 @@ export function watchShipActors(onChange: () => void): () => void {
   };
 }
 
-/** World ship actors. Compendium copies are not on the map. */
+/** World Shipyard ships. Compendium copies and unmanaged spacecraft are not on the map. */
 function worldShips(): FoundryActor[] {
   const actors = game.actors?.contents ?? [];
-  return actors.filter((actor) => actor.type === SHIP_TYPE && !actor.pack);
+  return actors.filter((actor) => isManagedShip(actor) && !actor.pack);
 }
 
 /** Breakaway hulls joined to a parent. A detached hull stays in the system list. */

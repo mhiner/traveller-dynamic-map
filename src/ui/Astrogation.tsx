@@ -65,9 +65,9 @@ export interface ExploreMapControl {
   filters: { tech: string | null; starport: string | null; trade: readonly string[] };
   borders: boolean;
   setBorders: (shown: boolean) => void;
-  /** Whether blueprint ships are drawn. The dev page omits this. */
+  /** Whether ships are drawn. The dev page omits this. */
   showShips?: boolean;
-  /** Show or hide blueprint ships. The dev page omits this. */
+  /** Show or hide ships. The dev page omits this. */
   setShowShips?: (shown: boolean) => void;
   focus: { sector: string; hex: string; worldX: number | null; worldY: number | null } | null;
   focusId: number;
@@ -99,9 +99,9 @@ export interface ExploreMapControl {
   selectionId?: number;
   /** Hex the first chart was built around. The dev page omits this. */
   chartHex?: { worldX: number; worldY: number } | null;
-  /** Blueprint ships drawn on the explore chart. The dev page omits this. */
+  /** Ships drawn on the explore chart. The dev page omits this. */
   ships?: readonly ChartShip[];
-  /** Blueprint ships that can be opened from a world summary. The dev page omits this. */
+  /** Ships that can be opened from a world summary. The dev page omits this. */
   systemShips?: readonly { id: string; name: string; sector: string; hex: string }[];
   /** Open the ship actor for an id from systemShips. The dev page omits this. */
   openShip?: (id: string) => void;

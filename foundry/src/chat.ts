@@ -27,7 +27,7 @@ import { DEFAULT_HOME, DEFAULT_JUMP, GM_FILTERS, GM_SNAP, HOME_SYSTEM, JUMP_RATI
 import { loadHomeWorld } from "./home.ts";
 import { currentMapWorld } from "./screen.tsx";
 import { mapWindowOpen, toggleMapWindow } from "./mapWindow.tsx";
-import { describeShipChoice, findBlueprintShips, shipById, shipDesignActive, shipJumpRating,
+import { describeShipChoice, findManagedShips, shipById, shipDesignActive, shipJumpRating,
   shipOriginPlace, storeShipRoute, type RoutePlace, type ShipChoice } from "./shipMarks.ts";
 import "./types.ts";
 
@@ -310,7 +310,7 @@ async function whisperShipRoute(shipQuery: string, destinationName: string): Pro
     await whisper("The ship design module is not active.");
     return;
   }
-  const matches = findBlueprintShips(shipQuery);
+  const matches = findManagedShips(shipQuery);
   if (matches.length === 0) {
     await whisper(`No ship found matching “${shipQuery}”.`);
     return;

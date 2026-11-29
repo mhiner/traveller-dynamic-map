@@ -64,7 +64,7 @@ export function helpText(options?: { ships?: boolean }): string {
       lines[route] = "/astro route j=[1-6|<ship>] <world> — plot a jump route; omit j= for the default jump range, or name a ship (quote names with spaces) to use its jump range and store the route on it.";
     }
     const borders = lines.findIndex((line) => line.startsWith("/astro borders"));
-    lines.splice(borders + 1, 0, "/astro ships — show or hide blueprint ships");
+    lines.splice(borders + 1, 0, "/astro ships — show or hide Shipyard ships");
   }
   return lines.join("\n");
 }
@@ -238,7 +238,7 @@ function parseFilterAssignments(rest: string): AstroAction {
 let filters: ExploreFilters = { ...EMPTY_FILTERS, trade: [] };
 /** True while allegiance borders are drawn. */
 let borders = true;
-/** True while blueprint ships are drawn. Hidden until a player asks. */
+/** True while Shipyard ships are drawn. Hidden until a player asks. */
 let ships = false;
 /** World a chat command asked the scene map to center, until that map consumes it. */
 let focus: MapFocus | null = null;
@@ -283,19 +283,19 @@ export function toggleBorders(): boolean {
   return borders;
 }
 
-/** Whether blueprint ships are drawn. */
+/** Whether Shipyard ships are drawn. */
 export function shipsShown(): boolean {
   return ships;
 }
 
-/** Show or hide blueprint ships and tell the screen. */
+/** Show or hide Shipyard ships and tell the screen. */
 export function setShips(shown: boolean): void {
   if (ships === shown) return;
   ships = shown;
   emit();
 }
 
-/** Flip blueprint ships and tell the screen. Returns the new value. */
+/** Flip Shipyard ships and tell the screen. Returns the new value. */
 export function toggleShips(): boolean {
   ships = !ships;
   emit();

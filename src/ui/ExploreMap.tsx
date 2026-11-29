@@ -238,7 +238,7 @@ export function ExploreMap({ worldX, worldY, focus, keep, minTech, minStarport, 
   onSelect: (sector: string, hex: string) => void;
   /** When set, that world's hex border is drawn yellow. */
   selected?: { sector: string; hex: string } | null;
-  /** Blueprint ships to draw. A hex outside this chart is omitted. */
+  /** Ships to draw. A hex outside this chart is omitted. */
   ships?: readonly ChartShip[];
 }) {
   const frame = useRef<HTMLDivElement | null>(null);
