@@ -5,10 +5,13 @@
 <p>Whisper this list of commands.</p>
 <h2>/astro find &lt;world&gt;</h2>
 <p>Search by name. The name needs at least two characters. Each button centers the map on that world. When the map window is open, the button centers that window instead of the Astrogation scene.</p>
-<h2>/astro route j=[1-6] &lt;world&gt;</h2>
-<p>Plot a jump route from the current world to the named world. Omit <code>j=</code> to use the jump range from settings. The range, when
-     given, is a whole number from 1 through 6. The route starts at the world the map is on, or at the home world when the map has not chosen
-      one. An exact name match is used when several worlds match. Each button centers the map on that stop.</p>
+<h2>/astro route j=[1-6|&lt;ship&gt;] &lt;world&gt;</h2>
+<p>Plot a jump route to the named world. Omit <code>j=</code> to use the jump range from settings, give a whole number from 1 through 6,
+     or name a Blueprint Ship (quote names with spaces, for example <code>j="Free Trader"</code>). When a ship is named, the route starts at
+     that ship's current system using its jump drive, is stored on the ship, and sets the next stop as the ship's destination as it moves.
+     Leaving the route clears it. When several ships share a name, chat prompts you to pick one with its current system. Otherwise the route
+     starts at the world the map is on, or at the home world when the map has not chosen one. An exact name match is used when several worlds
+     match. Each button centers the map on that stop.</p>
 <h2>/astro borders</h2>
 <p>Show or hide political borders on the chart.</p>
 <h2>/astro map</h2>

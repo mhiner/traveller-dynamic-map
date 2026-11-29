@@ -10,14 +10,31 @@ Deno.test("/astro", async (test) => {
     assertEquals(parseAstro("HELP"), { type: "help" });
   });
 
-  await test.step("plots a route with an optional jump range from 1 through 6", () => {
+  await test.step("plots a route with an optional jump range from 1 through 6 or a ship name", () => {
     assertEquals(parseAstro("route Regina"), { type: "route", jump: null, name: "Regina" });
     assertEquals(parseAstro("route j=2 Rhylanor"), { type: "route", jump: 2, name: "Rhylanor" });
     assertEquals(parseAstro("ROUTE J=6 New Home"), { type: "route", jump: 6, name: "New Home" });
+    assertEquals(parseAstro("route j=Beowulf Rhylanor"), { type: "route", jump: null, ship: "Beowulf", name: "Rhylanor" });
+    assertEquals(parseAstro('route j="Free Trader Beowulf" New Home'), {
+      type: "route",
+      jump: null,
+      ship: "Free Trader Beowulf",
+      name: "New Home",
+    });
+    assertEquals(parseAstro("route J='Far Trader' Regina"), {
+      type: "route",
+      jump: null,
+      ship: "Far Trader",
+      name: "Regina",
+    });
     assertEquals(parseAstro("route").type, "error");
     assertEquals(parseAstro("route j=2").type, "error");
     assertEquals(parseAstro("route j=0 Regina").type, "error");
     assertEquals(parseAstro("route j=7 Regina").type, "error");
+    assertEquals(parseAstro('route j="Unclosed Regina').type, "error");
+    assertEquals(parseAstro('route j="" Regina').type, "error");
+    assertEquals(parseAstro('route j="Free Trader"Regina').type, "error");
+    assertEquals(parseAstro("route j=Beowulf").type, "error");
   });
 
   await test.step("toggles borders with a bare command", () => {

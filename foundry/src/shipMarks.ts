@@ -20,6 +20,84 @@ export interface SystemShip {
   hex: string;
 }
 
+/** A ship offered in chat when multiple ships share a name. */
+export interface ShipChoice {
+  id: string;
+  name: string;
+  system: string;
+}
+
+/** One stop stored in a ship's jumpRoute or targetSystem flag. */
+export interface RoutePlace {
+  name: string;
+  sector: string;
+  hex: string;
+  worldX: number | null;
+  worldY: number | null;
+}
+
+/** Match world blueprint ships by name. Exact matches win over partial matches. */
+export function findBlueprintShips(name: string): FoundryActor[] {
+  if (!shipDesignActive()) return [];
+  const query = name.trim().toLowerCase();
+  if (!query) return [];
+  const ships = worldShips();
+  const exact = ships.filter((actor) => actor.name.trim().toLowerCase() === query);
+  const matched = exact.length > 0
+    ? exact
+    : ships.filter((actor) => actor.name.trim().toLowerCase().includes(query));
+  return matched.sort((left, right) =>
+    left.name.localeCompare(right.name)
+    || formatShipSystem(left).localeCompare(formatShipSystem(right))
+    || left.id.localeCompare(right.id)
+  );
+}
+
+/** Look up a single world blueprint ship by actor id. */
+export function shipById(id: string): FoundryActor | null {
+  if (!shipDesignActive()) return null;
+  return worldShips().find((actor) => actor.id === id) ?? null;
+}
+
+/** Label for a chat ship-selection button: name and current system. */
+export function describeShipChoice(actor: FoundryActor): ShipChoice {
+  return {
+    id: actor.id,
+    name: actor.name.trim() || "Ship",
+    system: formatShipSystem(actor),
+  };
+}
+
+/** The ship's effective jump rating, or 0 when it has no jump drive. */
+export function shipJumpRating(actor: FoundryActor): number {
+  const value = Number(actor.system?.spacecraft?.jdrive);
+  if (!Number.isFinite(value) || value < 1) return 0;
+  return Math.min(6, Math.floor(value));
+}
+
+/** The ship's current system flag, including display name and coordinates when present. */
+export function shipOriginPlace(actor: FoundryActor): RoutePlace | null {
+  return readPlace(actor);
+}
+
+/** Store a plotted jump route on the ship and set its next jump destination. */
+export async function storeShipRoute(actor: FoundryActor, stops: readonly RoutePlace[]): Promise<void> {
+  if (!actor.update || stops.length < 2) return;
+  const serialized = stops.map((stop) => ({
+    name: stop.name,
+    sector: stop.sector,
+    hex: stop.hex,
+    worldX: stop.worldX,
+    worldY: stop.worldY,
+  }));
+  const patch: Record<string, unknown> = {
+    [`flags.${SHIP_MODULE}.jumpRoute`]: serialized,
+    [`flags.${SHIP_MODULE}.targetSystem`]: serialized[1],
+    ...deleteFlagPatch(`flags.${SHIP_MODULE}`, "jumpPrepped"),
+  };
+  await actor.update(patch, { travelerBlueprintSync: true });
+}
+
 /** Blueprint ships with a current system. Attached breakaway hulls stay off the list. */
 export function shipsAtSystems(): SystemShip[] {
   if (!shipDesignActive()) return [];
@@ -129,7 +207,7 @@ function carriedIds(ships: readonly FoundryActor[]): Set<string> {
   return ids;
 }
 
-function readPlace(actor: FoundryActor): Omit<ChartShip, "count"> | null {
+function readPlace(actor: FoundryActor): RoutePlace | null {
   const raw = actor.getFlag?.(SHIP_MODULE, "currentSystem") ?? actor.flags?.[SHIP_MODULE]?.currentSystem;
   if (!raw || typeof raw !== "object") return null;
   const value = raw as Record<string, unknown>;
@@ -139,11 +217,27 @@ function readPlace(actor: FoundryActor): Omit<ChartShip, "count"> | null {
   const worldX = Number(value.worldX);
   const worldY = Number(value.worldY);
   return {
+    name: String(value.name ?? "").trim(),
     sector,
     hex,
     worldX: Number.isFinite(worldX) ? worldX : null,
     worldY: Number.isFinite(worldY) ? worldY : null,
   };
+}
+
+function formatShipSystem(actor: FoundryActor): string {
+  const place = readPlace(actor);
+  if (!place) return "No system set";
+  return place.name ? `${place.name} (${place.sector} ${place.hex})` : `${place.sector} ${place.hex}`;
+}
+
+function deleteFlagPatch(parentPath: string, key: string): Record<string, unknown> {
+  const ForcedDeletion = (globalThis as { foundry?: { data?: { operators?: { ForcedDeletion?: new () => unknown } } } })
+    .foundry?.data?.operators?.ForcedDeletion;
+  if (typeof ForcedDeletion === "function") {
+    return { [`${parentPath}.${key}`]: new ForcedDeletion() };
+  }
+  return { [`${parentPath}.-=${key}`]: null };
 }
 
 async function fillCoordinates(mark: ChartShip): Promise<void> {

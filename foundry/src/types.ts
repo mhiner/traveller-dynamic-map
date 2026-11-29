@@ -203,11 +203,15 @@ declare global {
     pack?: string | null;
     flags?: Record<string, Record<string, unknown> | undefined>;
     getFlag?(scope: string, key: string): unknown;
+    update?(data: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
     sheet?: { render?: (force?: boolean) => Promise<unknown> };
     folder?: { id?: string } | string | null;
     system?: {
       moduleBay?: Record<string, unknown>;
       breakawayBay?: Record<string, unknown>;
+      spacecraft?: {
+        jdrive?: number | string;
+      };
       world?: {
         location?: {
           sector?: string;

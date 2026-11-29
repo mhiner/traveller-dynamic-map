@@ -1,4 +1,5 @@
 import { FIND_TRADE_CODES } from "../../src/codes.ts";
+import { loadSurveyedWorld } from "../../src/mapRoute.ts";
 import { jumpRoute, searchWorlds, type SearchHit } from "../../src/travellerMap.ts";
 import type { World } from "../../src/world.ts";
 import { createTravellerWorld } from "./actorWorld.ts";
@@ -26,7 +27,8 @@ import { DEFAULT_HOME, DEFAULT_JUMP, GM_FILTERS, GM_SNAP, HOME_SYSTEM, JUMP_RATI
 import { loadHomeWorld } from "./home.ts";
 import { currentMapWorld } from "./screen.tsx";
 import { mapWindowOpen, toggleMapWindow } from "./mapWindow.tsx";
-import { shipDesignActive } from "./shipMarks.ts";
+import { describeShipChoice, findBlueprintShips, shipById, shipDesignActive, shipJumpRating,
+  shipOriginPlace, storeShipRoute, type RoutePlace, type ShipChoice } from "./shipMarks.ts";
 import "./types.ts";
 
 /** Search hits whispered for one /astro find. */
@@ -260,7 +262,8 @@ async function handleAstro(text: string): Promise<void> {
       return;
     }
     if (action.type === "route") {
-      await whisperRoute(action.name, action.jump);
+      if (action.ship) await whisperShipRoute(action.ship, action.name);
+      else await whisperRoute(action.name, action.jump);
       return;
     }
     await whisperFinds(action.name);
@@ -285,7 +288,7 @@ async function whisperFinds(name: string): Promise<void> {
   const extra = hits.length > shown.length ? ` Showing ${shown.length} of ${hits.length}.` : "";
   await whisper(
     `Worlds matching “${name}”.${extra}\nChoose one to center the map.`,
-    shown.map(choiceFromHit),
+    { finds: shown.map(choiceFromHit) },
   );
 }
 
@@ -299,6 +302,59 @@ function choiceFromHit(hit: SearchHit): MapFocus & { uwp: string } {
     worldX: hit.worldX,
     worldY: hit.worldY,
   };
+}
+
+/** Resolve a ship named in /astro route j=<ship>, prompting in chat when several share a name. */
+async function whisperShipRoute(shipQuery: string, destinationName: string): Promise<void> {
+  if (!shipDesignActive()) {
+    await whisper("The ship design module is not active.");
+    return;
+  }
+  const matches = findBlueprintShips(shipQuery);
+  if (matches.length === 0) {
+    await whisper(`No ship found matching “${shipQuery}”.`);
+    return;
+  }
+  if (matches.length > 1) {
+    await whisper(
+      `Multiple ships match “${shipQuery}”.\nChoose a ship to plot a route to ${destinationName}.`,
+      { shipChoices: matches.map(describeShipChoice), routeDestination: destinationName },
+    );
+    return;
+  }
+  await whisperRouteForShip(matches[0], destinationName);
+}
+
+/** Plot a route for a specific ship actor using its jump range and current system. */
+async function whisperRouteForShip(ship: FoundryActor, destinationName: string): Promise<void> {
+  const originPlace = shipOriginPlace(ship);
+  if (!originPlace) {
+    await whisper(`${ship.name} has no current system set, so a jump route cannot be plotted.`);
+    return;
+  }
+  const rating = shipJumpRating(ship);
+  if (rating < 1) {
+    await whisper(`${ship.name} has no jump drive, so a jump route cannot be plotted.`);
+    return;
+  }
+  const { ticket, signal } = beginRoute();
+  const found = await searchWorlds(destinationName, null, signal);
+  if (ticket !== routeTicket || signal.aborted) return;
+  const hits = destinationChoices(destinationName, found.hits);
+  if (hits.length === 0) {
+    await whisper(`No worlds found for “${destinationName}”.`);
+    return;
+  }
+  if (hits.length > 1) {
+    const shown = hits.slice(0, FIND_LIMIT);
+    const extra = hits.length > shown.length ? ` Showing ${shown.length} of ${hits.length}.` : "";
+    await whisper(
+      `Worlds matching “${destinationName}” for ${ship.name} (jump-${rating}).${extra}\nChoose a destination.`,
+      { finds: shown.map(choiceFromHit), routeJump: rating, routeShipId: ship.id },
+    );
+    return;
+  }
+  await plotRoute(choiceFromHit(hits[0]), rating, signal, ticket, ship.id);
 }
 
 /** Plot a jump route and whisper the stops. Each button centers the map. */
@@ -317,54 +373,128 @@ async function whisperRoute(name: string, jump: number | null): Promise<void> {
     const extra = hits.length > shown.length ? ` Showing ${shown.length} of ${hits.length}.` : "";
     await whisper(
       `Worlds matching “${name}” for a jump-${rating} route.${extra}\nChoose a destination.`,
-      shown.map(choiceFromHit),
-      rating,
+      { finds: shown.map(choiceFromHit), routeJump: rating },
     );
     return;
   }
   await plotRoute(choiceFromHit(hits[0]), rating, signal, ticket);
 }
 
-/** Search for the destination, then plot from the current world at the requested jump range. */
+/** Search for the destination, then plot from the current world (or the ship's system) at the requested jump range. */
 async function plotRoute(
   destination: MapFocus & { uwp: string },
   jump: number,
   signal: AbortSignal,
   ticket: number,
+  shipId?: string,
 ): Promise<void> {
-  const origin = await originWorld(signal);
-  if (ticket !== routeTicket || signal.aborted) return;
-  if (!origin) {
-    await whisper("The current location is not on the map, so a jump route cannot be plotted.");
+  const ship = shipId ? shipById(shipId) : null;
+  if (shipId && !ship) {
+    await whisper("That ship actor could not be found.");
     return;
   }
-  if (origin.sector === destination.sector && origin.hex === destination.hex) {
-    await whisper(`${destination.name} is the current location.`);
+  const rating = ship ? shipJumpRating(ship) : jump;
+  if (ship && rating < 1) {
+    await whisper(`${ship.name} has no jump drive, so a jump route cannot be plotted.`);
+    return;
+  }
+  const origin = ship ? await shipOriginWorld(ship, signal) : await originWorld(signal);
+  if (ticket !== routeTicket || signal.aborted) return;
+  if (!origin) {
+    await whisper(
+      ship
+        ? `${ship.name} has no current system set, so a jump route cannot be plotted.`
+        : "The current location is not on the map, so a jump route cannot be plotted.",
+    );
+    return;
+  }
+  if (
+    origin.sector.trim().toLowerCase() === destination.sector.trim().toLowerCase()
+    && origin.hex.trim().toLowerCase() === destination.hex.trim().toLowerCase()
+  ) {
+    await whisper(ship ? `${ship.name} is already at ${destination.name}.` : `${destination.name} is the current location.`);
     return;
   }
   let stops;
   try {
-    stops = await jumpRoute(origin, destination, jump, signal);
+    stops = await jumpRoute(origin, destination, rating, signal);
   } catch (reason) {
     if (ticket !== routeTicket || signal.aborted || isAbort(reason)) return;
     const message = reason instanceof Error ? reason.message : "Jump route failed";
     await whisper(message === "No route found"
-      ? `No jump-${jump} route from ${origin.name} to ${destination.name}.`
+      ? `No jump-${rating} route from ${origin.name} to ${destination.name}.`
       : message);
     return;
   }
   if (ticket !== routeTicket || signal.aborted) return;
+  const routeStops: RoutePlace[] = stops.map((stop) => ({
+    name: stop.name,
+    sector: stop.sector,
+    hex: stop.hex,
+    worldX: stop.worldX,
+    worldY: stop.worldY,
+  }));
+  if (ship) {
+    await storeShipRoute(ship, routeStops);
+    const next = routeStops[1];
+    const nextNote = next ? ` Next destination set to ${next.name}.` : "";
+    await whisper(
+      `Jump-${rating} route for ${ship.name} from ${origin.name} (${origin.sector} ${origin.hex}) to ${destination.name} (${destination.sector} ${destination.hex}).${nextNote}\nChoose a world to center the map.`,
+      {
+        finds: stops.map((stop) => ({
+          name: stop.name,
+          sector: stop.sector,
+          hex: stop.hex,
+          uwp: stop.uwp,
+          worldX: stop.worldX,
+          worldY: stop.worldY,
+        })),
+      },
+    );
+    return;
+  }
   await whisper(
-    `Jump-${jump} route from ${origin.name} (${origin.sector} ${origin.hex}) to ${destination.name} (${destination.sector} ${destination.hex}).\nChoose a world to center the map.`,
-    stops.map((stop) => ({
-      name: stop.name,
-      sector: stop.sector,
-      hex: stop.hex,
-      uwp: stop.uwp,
-      worldX: stop.worldX,
-      worldY: stop.worldY,
-    })),
+    `Jump-${rating} route from ${origin.name} (${origin.sector} ${origin.hex}) to ${destination.name} (${destination.sector} ${destination.hex}).\nChoose a world to center the map.`,
+    {
+      finds: stops.map((stop) => ({
+        name: stop.name,
+        sector: stop.sector,
+        hex: stop.hex,
+        uwp: stop.uwp,
+        worldX: stop.worldX,
+        worldY: stop.worldY,
+      })),
+    },
   );
+}
+
+/** Resolve a ship's stored currentSystem flag into a World for jumpRoute. */
+async function shipOriginWorld(ship: FoundryActor, signal: AbortSignal): Promise<World | null> {
+  const place = shipOriginPlace(ship);
+  if (!place) return null;
+  try {
+    const world = await loadSurveyedWorld(place.sector, place.hex, signal);
+    if (world.worldX !== null && world.worldY !== null) return world;
+    if (place.worldX !== null && place.worldY !== null) {
+      return { ...world, worldX: place.worldX, worldY: place.worldY };
+    }
+    return world;
+  } catch (reason) {
+    if (isAbort(reason)) throw reason;
+    if (place.worldX === null || place.worldY === null) return null;
+    return {
+      id: `${place.sector}|${place.hex}`,
+      name: place.name || `${place.sector} ${place.hex}`,
+      sector: place.sector,
+      hex: place.hex,
+      uwp: "",
+      tradeCodes: [],
+      zone: "green",
+      worldX: place.worldX,
+      worldY: place.worldY,
+      manual: false,
+    };
+  }
 }
 
 /** Exact names first. A single exact match is the destination. */
@@ -402,19 +532,32 @@ function isAbort(reason: unknown): boolean {
   return reason instanceof DOMException && reason.name === "AbortError";
 }
 
-/** A private message. Find, route, and actor buttons are stored on the message. */
-async function whisper(text: string, finds?: Array<MapFocus & { uwp: string }>, routeJump?: number, actor = false): Promise<void> {
+interface WhisperOptions {
+  finds?: Array<MapFocus & { uwp: string }>;
+  routeJump?: number;
+  routeShipId?: string;
+  actor?: boolean;
+  shipChoices?: ShipChoice[];
+  routeDestination?: string;
+}
+
+/** A private message. Find, route, ship, and actor buttons are stored on the message. */
+async function whisper(text: string, options?: WhisperOptions): Promise<void> {
   const userId = game.user?.id;
   if (!userId) return;
   const content = `<p>${escapeHtml(text).replaceAll("\n", "<br>")}</p>`;
-  const details = finds
-    ? { finds, ...(routeJump ? { routeJump } : {}), ...(actor ? { actor: true } : {}) }
-    : undefined;
+  const details: Record<string, unknown> = {};
+  if (options?.finds) details.finds = options.finds;
+  if (options?.routeJump) details.routeJump = options.routeJump;
+  if (options?.routeShipId) details.routeShipId = options.routeShipId;
+  if (options?.actor) details.actor = true;
+  if (options?.shipChoices) details.shipChoices = options.shipChoices;
+  if (options?.routeDestination) details.routeDestination = options.routeDestination;
   await ChatMessage.create({
     content,
     speaker: ChatMessage.getSpeaker?.({ alias: "Astrogation" }) ?? { alias: "Astrogation" },
     whisper: [userId],
-    flags: details ? { [MODULE_ID]: details } : undefined,
+    flags: Object.keys(details).length > 0 ? { [MODULE_ID]: details } : undefined,
   }, { messageMode: "self" });
 }
 
@@ -442,9 +585,7 @@ async function whisperActor(name: string | null): Promise<void> {
     const extra = hits.length > shown.length ? ` Showing ${shown.length} of ${hits.length}.` : "";
     await whisper(
       `Worlds matching “${name}”.${extra}\nChoose one to create a world actor.`,
-      shown.map(choiceFromHit),
-      undefined,
-      true,
+      { finds: shown.map(choiceFromHit), actor: true },
     );
     return;
   }
@@ -460,14 +601,43 @@ function chosenWorld(): { sector: string; hex: string } | null {
   return current;
 }
 
-/** Turn stored worlds on a whisper into buttons that center the map. */
+/** Turn stored worlds or ships on a whisper into buttons. */
 function attachFinds(message: unknown, html: HTMLElement): void {
+  const content = html.querySelector(".message-content") ?? html;
+  if (content.querySelector(".astro-finds")) return;
+  const shipChoices = readShipChoices(message);
+  const routeDestination = readRouteDestination(message);
+  if (shipChoices.length > 0 && routeDestination) {
+    const list = document.createElement("div");
+    list.className = "astro-finds";
+    for (const choice of shipChoices) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `${choice.name} · ${choice.system}`;
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const ship = shipById(choice.id);
+        if (!ship) {
+          void whisper(`${choice.name} could not be found.`);
+          return;
+        }
+        void whisperRouteForShip(ship, routeDestination).catch((reason: unknown) => {
+          if (isAbort(reason)) return;
+          const message = reason instanceof Error ? reason.message : "The astrogation command failed.";
+          void whisper(message);
+        });
+      });
+      list.appendChild(button);
+    }
+    content.appendChild(list);
+    return;
+  }
   const finds = readFinds(message);
   if (finds.length === 0) return;
   const routeJump = readRouteJump(message);
+  const routeShipId = readRouteShipId(message);
   const actorPick = readActorPick(message);
-  const content = html.querySelector(".message-content") ?? html;
-  if (content.querySelector(".astro-finds")) return;
   const list = document.createElement("div");
   list.className = "astro-finds";
   for (const hit of finds) {
@@ -486,7 +656,7 @@ function attachFinds(message: unknown, html: HTMLElement): void {
       }
       if (routeJump !== null) {
         const { ticket, signal } = beginRoute();
-        void plotRoute(hit, routeJump, signal, ticket).catch((reason: unknown) => {
+        void plotRoute(hit, routeJump, signal, ticket, routeShipId ?? undefined).catch((reason: unknown) => {
           if (signal.aborted || isAbort(reason)) return;
           const message = reason instanceof Error ? reason.message : "The astrogation command failed.";
           void whisper(message);
@@ -507,18 +677,45 @@ function readRouteJump(message: unknown): number | null {
   return typeof raw === "number" && raw >= 1 && raw <= 6 ? raw : null;
 }
 
+/** The ship id stored on a route destination whisper. */
+function readRouteShipId(message: unknown): string | null {
+  const raw = flagValue(message, "routeShipId");
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
+}
+
+/** The destination query stored on a ship-selection whisper. */
+function readRouteDestination(message: unknown): string | null {
+  const raw = flagValue(message, "routeDestination");
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
+}
+
 /** True when the whisper's button should create an actor. */
 function readActorPick(message: unknown): boolean {
   return flagValue(message, "actor") === true;
 }
 
 /** One flag stored on a chat message by this module. */
-function flagValue(message: unknown, key: "finds" | "routeJump" | "actor"): unknown {
+function flagValue(
+  message: unknown,
+  key: "finds" | "routeJump" | "routeShipId" | "actor" | "shipChoices" | "routeDestination",
+): unknown {
   const flagged = message as {
     getFlag?: (scope: string, key: string) => unknown;
     flags?: Record<string, Record<string, unknown>>;
   } | null;
   return flagged?.getFlag?.(MODULE_ID, key) ?? flagged?.flags?.[MODULE_ID]?.[key];
+}
+
+/** Ships stored on a ship-picker whisper. A broken entry is skipped. */
+function readShipChoices(message: unknown): ShipChoice[] {
+  const raw = flagValue(message, "shipChoices");
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const choice = item as Partial<ShipChoice>;
+    if (!choice.id || !choice.name || !choice.system) return [];
+    return [{ id: choice.id, name: choice.name, system: choice.system }];
+  });
 }
 
 /** Worlds stored on a whisper. A broken entry is skipped. */

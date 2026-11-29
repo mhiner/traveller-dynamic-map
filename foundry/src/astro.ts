@@ -25,7 +25,7 @@ export const EMPTY_FILTERS: ExploreFilters = { tech: null, starport: null, trade
 export type AstroAction =
   | { type: "help" }
   | { type: "find"; name: string }
-  | { type: "route"; jump: number | null; name: string }
+  | { type: "route"; jump: number | null; ship?: string; name: string }
   | { type: "borders" }
   | { type: "ships" }
   | { type: "map" }
@@ -59,6 +59,10 @@ const HELP_LINES = [
 export function helpText(options?: { ships?: boolean }): string {
   const lines = [...HELP_LINES];
   if (options?.ships) {
+    const route = lines.findIndex((line) => line.startsWith("/astro route"));
+    if (route >= 0) {
+      lines[route] = "/astro route j=[1-6|<ship>] <world> — plot a jump route; omit j= for the default jump range, or name a ship (quote names with spaces) to use its jump range and store the route on it.";
+    }
     const borders = lines.findIndex((line) => line.startsWith("/astro borders"));
     lines.splice(borders + 1, 0, "/astro ships — show or hide blueprint ships");
   }
@@ -140,19 +144,51 @@ function parseGm(rest: string): AstroAction {
   return { type: "error", message: "Usage: /astro gm snap, or /astro gm filters. These commands are for the GM." };
 }
 
-/** A route command. j= sets the jump range; omitting it uses the configured range. */
+/** A route command. j= sets the jump range (1-6) or names a ship (quoted when it has spaces). */
 function parseRoute(rest: string): AstroAction {
   if (!rest) {
-    return { type: "error", message: "Usage: /astro route j=[1-6] <world>. The jump range is optional." };
+    return { type: "error", message: "Usage: /astro route j=[1-6|<ship>] <world>. The jump range or ship is optional." };
   }
   if (/^j=/i.test(rest)) {
-    const match = rest.match(/^j=([1-6])(?:\s+(\S[\s\S]*))?$/i);
-    if (!match) return { type: "error", message: "Jump range must be a whole number from 1 through 6." };
-    const name = match[2]?.trim() ?? "";
-    if (name.length < 2) {
-      return { type: "error", message: "Usage: /astro route j=[1-6] <world>. The name needs at least 2 characters." };
+    const quote = rest[2];
+    if (quote === '"' || quote === "'") {
+      const close = rest.indexOf(quote, 3);
+      if (close < 0) {
+        return { type: "error", message: 'Close the quotes around the ship name, for example /astro route j="Free Trader" Regina.' };
+      }
+      const ship = rest.slice(3, close).trim();
+      const after = rest.slice(close + 1);
+      if (!ship) {
+        return { type: "error", message: "Usage: /astro route j=[1-6|<ship>] <world>. Name a ship or a jump range from 1 through 6." };
+      }
+      if (after.length > 0 && !/^\s/.test(after)) {
+        return { type: "error", message: "Put a space after the closing quote around the ship name." };
+      }
+      const name = after.trim();
+      if (name.length < 2) {
+        return { type: "error", message: "Usage: /astro route j=[1-6|<ship>] <world>. The name needs at least 2 characters." };
+      }
+      return { type: "route", jump: null, ship, name };
     }
-    return { type: "route", jump: Number(match[1]), name };
+    const match = rest.match(/^j=(\S+)(?:\s+([\s\S]*))?$/i);
+    if (!match) {
+      return { type: "error", message: "Usage: /astro route j=[1-6|<ship>] <world>. Name a ship or a jump range from 1 through 6." };
+    }
+    const token = match[1];
+    const name = match[2]?.trim() ?? "";
+    if (/^[1-6]$/.test(token)) {
+      if (name.length < 2) {
+        return { type: "error", message: "Usage: /astro route j=[1-6] <world>. The name needs at least 2 characters." };
+      }
+      return { type: "route", jump: Number(token), name };
+    }
+    if (/^[+-]?\d+(?:\.\d+)?$/.test(token)) {
+      return { type: "error", message: "Jump range must be a whole number from 1 through 6." };
+    }
+    if (name.length < 2) {
+      return { type: "error", message: "Usage: /astro route j=[1-6|<ship>] <world>. The name needs at least 2 characters." };
+    }
+    return { type: "route", jump: null, ship: token, name };
   }
   if (rest.length < 2) {
     return { type: "error", message: "Usage: /astro route <world>. The name needs at least 2 characters." };
