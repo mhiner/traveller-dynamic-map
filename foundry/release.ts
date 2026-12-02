@@ -37,12 +37,14 @@ if (!buildStatus.success) Deno.exit(buildStatus.code);
 
 const staging = await Deno.makeTempDir({ prefix: "traveller-astrogation-" });
 const moduleDir = `${staging}/${moduleId}`;
+await Deno.mkdir(`${moduleDir}/assets`, { recursive: true });
 await Deno.mkdir(`${moduleDir}/dist`, { recursive: true });
 await Deno.mkdir(`${moduleDir}/lang`, { recursive: true });
 await Deno.mkdir(`${moduleDir}/styles`, { recursive: true });
 await Deno.mkdir(`${moduleDir}/packs/documentation`, { recursive: true });
 
 await copyFile(new URL("module.json", here), `${moduleDir}/module.json`);
+await copyFile(new URL("assets/astrogation-scene.svg", here), `${moduleDir}/assets/astrogation-scene.svg`);
 await copyFile(new URL("dist/module.js", here), `${moduleDir}/dist/module.js`);
 await copyFile(new URL("lang/en.json", here), `${moduleDir}/lang/en.json`);
 await copyFile(new URL("styles/host.css", here), `${moduleDir}/styles/host.css`);

@@ -19,6 +19,9 @@
   "TRAVELLER_ASTROGATION.Settings.ImportSectors.Name": "Import sector data",
   "TRAVELLER_ASTROGATION.Settings.ImportSectors.Label": "Import sectors",
   "TRAVELLER_ASTROGATION.Settings.ImportSectors.Hint": "Save every sector in a grid box to the Sector Data compendium, including borders and trade routes. A sector already stored is kept, and the World Index is rebuilt.",
+  "TRAVELLER_ASTROGATION.Settings.CreateScene.Name": "Astrogation scene",
+  "TRAVELLER_ASTROGATION.Settings.CreateScene.Label": "Create Astrogation scene",
+  "TRAVELLER_ASTROGATION.Settings.CreateScene.Hint": "Create the Astrogation scene when it is missing from this world. Disabled while the scene is present.",
   "TRAVELLER_ASTROGATION.Controls.MapWindow.Title": "Map window",
   "TRAVELLER_ASTROGATION.Keybindings.MapWindow.Name": "Map window",
   "TRAVELLER_ASTROGATION.Keybindings.MapWindow.Hint": "Open or close the astrogation map window."

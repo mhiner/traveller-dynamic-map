@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160">
+  <defs>
+    <pattern id="imperium-stipple" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.55" fill="#d23b2f" fill-opacity="0.7" />
+    </pattern>
+    <g id="naval-star">
+      <polygon points="0,-3.4 0.9,-1.2 3.2,-1.1 1.4,0.4 2.0,2.7 0,1.4 -2.0,2.7 -1.4,0.4 -3.2,-1.1 -0.9,-1.2" fill="#ffffff" />
+    </g>
+    <g id="scout-tri">
+      <polygon points="0,-3.6 2.7,2.0 -2.7,2.0" fill="#ffffff" />
+    </g>
+  </defs>
+
+  <rect width="480" height="160" fill="#000000" />
+
+  <!-- Subtle polity stipple along the upper-left Spinward edge -->
+  <polygon points="0,0 177,0 177,2 162,28 132,28 117,54 132,80 117,106 87,106 72,132 42,132 27,158 0,158" fill="url(#imperium-stipple)" />
+
+  <!-- Flat-top hex grid (SIZE=30, dx=45, dy=51.96) -->
+  <g fill="none" stroke="#b0c7f8" stroke-width="0.9" stroke-opacity="0.55">
+    <!-- Row -1 / 0 / 1 / 2 hexes across columns 0..10 -->
+    <polygon points="42,28 27,54 -3,54 -18,28 -3,2 27,2" />
+    <polygon points="42,80 27,106 -3,106 -18,80 -3,54 27,54" />
+    <polygon points="42,132 27,158 -3,158 -18,132 -3,106 27,106" />
+
+    <polygon points="87,2 72,28 42,28 27,2 42,-24 72,-24" />
+    <polygon points="87,54 72,80 42,80 27,54 42,28 72,28" />
+    <polygon points="87,106 72,132 42,132 27,106 42,80 72,80" />
+    <polygon points="87,158 72,184 42,184 27,158 42,132 72,132" />
+
+    <polygon points="132,28 117,54 87,54 72,28 87,2 117,2" />
+    <polygon points="132,80 117,106 87,106 72,80 87,54 117,54" />
+    <polygon points="132,132 117,158 87,158 72,132 87,106 117,106" />
+
+    <polygon points="177,2 162,28 132,28 117,2 132,-24 162,-24" />
+    <polygon points="177,54 162,80 132,80 117,54 132,28 162,28" />
+    <polygon points="177,106 162,132 132,132 117,106 132,80 162,80" />
+    <polygon points="177,158 162,184 132,184 117,158 132,132 162,132" />
+
+    <polygon points="222,28 207,54 177,54 162,28 177,2 207,2" />
+    <polygon points="222,80 207,106 177,106 162,80 177,54 207,54" />
+    <polygon points="222,132 207,158 177,158 162,132 177,106 207,106" />
+
+    <polygon points="267,2 252,28 222,28 207,2 222,-24 252,-24" />
+    <polygon points="267,54 252,80 222,80 207,54 222,28 252,28" />
+    <polygon points="267,106 252,132 222,132 207,106 222,80 252,80" />
+    <polygon points="267,158 252,184 222,184 207,158 222,132 252,132" />
+
+    <polygon points="312,28 297,54 267,54 252,28 267,2 297,2" />
+    <polygon points="312,80 297,106 267,106 252,80 267,54 297,54" />
+    <polygon points="312,132 297,158 267,158 252,132 267,106 297,106" />
+
+    <polygon points="357,2 342,28 312,28 297,2 312,-24 342,-24" />
+    <polygon points="357,54 342,80 312,80 297,54 312,28 342,28" />
+    <polygon points="357,106 342,132 312,132 297,106 312,80 342,80" />
+    <polygon points="357,158 342,184 312,184 297,158 312,132 342,132" />
+
+    <polygon points="402,28 387,54 357,54 342,28 357,2 387,2" />
+    <polygon points="402,80 387,106 357,106 342,80 357,54 387,54" />
+    <polygon points="402,132 387,158 357,158 342,132 357,106 387,106" />
+
+    <polygon points="447,2 432,28 402,28 387,2 402,-24 432,-24" />
+    <polygon points="447,54 432,80 402,80 387,54 402,28 432,28" />
+    <polygon points="447,106 432,132 402,132 387,106 402,80 432,80" />
+    <polygon points="447,158 432,184 402,184 387,158 402,132 432,132" />
+
+    <polygon points="492,28 477,54 447,54 432,28 447,2 477,2" />
+    <polygon points="492,80 477,106 447,106 432,80 447,54 477,54" />
+    <polygon points="492,132 477,158 447,158 432,132 447,106 477,106" />
+  </g>
+
+  <!-- Polity border -->
+  <polyline points="177,2 162,28 132,28 117,54 132,80 117,106 87,106 72,132 42,132 27,158 -3,158" fill="none" stroke="#d23b2f" stroke-width="2.2" stroke-linejoin="round" />
+
+  <!-- Green trade routes -->
+  <g fill="none" stroke="#2f9e4f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="57,54 102,80 147,54 192,80 237,54 282,80 327,106 372,80 417,54 462,80" />
+    <line x1="192" y1="80" x2="237" y2="106" />
+    <line x1="282" y1="80" x2="327" y2="54" />
+    <line x1="147" y1="106" x2="192" y2="80" />
+  </g>
+
+  <!-- Selected hex outline around Regina (1910) -->
+  <polygon points="222,80 207,106 177,106 162,80 177,54 207,54" fill="none" stroke="#f5c400" stroke-width="2.2" stroke-linejoin="round" />
+
+  <!-- Hex numbers -->
+  <g fill="#9a9a9a" font-family="system-ui, -apple-system, sans-serif" font-size="7.5" text-anchor="middle">
+    <text x="57" y="36">1609</text>
+    <text x="102" y="62">1710</text>
+    <text x="147" y="36">1809</text>
+    <text x="147" y="88">1810</text>
+    <text x="192" y="62">1910</text>
+    <text x="237" y="36">2009</text>
+    <text x="237" y="88">2010</text>
+    <text x="282" y="62">2110</text>
+    <text x="327" y="36">2209</text>
+    <text x="327" y="88">2210</text>
+    <text x="372" y="62">2310</text>
+    <text x="417" y="36">2409</text>
+    <text x="462" y="62">2510</text>
+  </g>
+
+  <!-- Worlds: starport, glyphs, bases, zones, names -->
+  <g font-family="system-ui, -apple-system, sans-serif" text-anchor="middle">
+    <!-- 1609 Efate-style world -->
+    <g transform="translate(57,54)">
+      <circle r="3.4" fill="#ffffff" />
+      <circle cx="8" cy="-6.5" r="2.2" fill="#000000" stroke="#ffffff" stroke-width="0.9" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">A</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Efate</text>
+    </g>
+
+    <!-- 1710 Pixie (asteroid belt) -->
+    <g transform="translate(102,80)">
+      <circle cx="-2.6" cy="-1.4" r="1.2" fill="#ffffff" />
+      <circle cx="2.0" cy="-2.0" r="1.0" fill="#ffffff" />
+      <circle cx="0.8" cy="2.0" r="1.2" fill="#ffffff" />
+      <circle cx="-1.4" cy="0.8" r="0.9" fill="#ffffff" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">B</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Pixie</text>
+    </g>
+
+    <!-- 1809 Ruie (amber zone) -->
+    <g transform="translate(147,54)">
+      <circle r="14.5" fill="none" stroke="#e09a12" stroke-width="1.2" />
+      <circle r="3.4" fill="#ffffff" />
+      <circle cx="8" cy="-6.5" r="2.2" fill="#000000" stroke="#ffffff" stroke-width="0.9" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">C</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Ruie</text>
+    </g>
+
+    <!-- 1810 Kinorb -->
+    <g transform="translate(147,106)">
+      <circle r="3.6" fill="#000000" stroke="#ffffff" stroke-width="1.2" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">C</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Kinorb</text>
+    </g>
+
+    <!-- 1910 Regina (featured selected world) -->
+    <g transform="translate(192,80)">
+      <circle r="3.8" fill="#ffffff" />
+      <use href="#naval-star" x="-9.5" y="-6.5" />
+      <use href="#scout-tri" x="-9.5" y="6.5" />
+      <circle cx="8.5" cy="-6.5" r="2.2" fill="#000000" stroke="#ffffff" stroke-width="0.9" />
+      <text y="-6.2" fill="#ffffff" font-size="7.8" font-weight="700">A</text>
+      <text y="22" fill="#ffffff" font-size="8.8" font-weight="600">Regina</text>
+    </g>
+
+    <!-- 2009 Roup -->
+    <g transform="translate(237,54)">
+      <circle r="3.4" fill="#ffffff" />
+      <use href="#naval-star" x="-9" y="-6" />
+      <circle cx="8" cy="-6.5" r="2.2" fill="#000000" stroke="#ffffff" stroke-width="0.9" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">C</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Roup</text>
+    </g>
+
+    <!-- 2010 Yori -->
+    <g transform="translate(237,106)">
+      <circle r="3.6" fill="#000000" stroke="#ffffff" stroke-width="1.2" />
+      <circle cx="8" cy="-6.5" r="2.2" fill="#000000" stroke="#ffffff" stroke-width="0.9" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">C</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Yori</text>
+    </g>
+
+    <!-- 2110 Jenghe -->
+    <g transform="translate(282,80)">
+      <circle r="3.4" fill="#ffffff" />
+      <use href="#scout-tri" x="-9" y="6" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">B</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Jenghe</text>
+    </g>
+
+    <!-- 2209 Faldor (red zone) -->
+    <g transform="translate(327,54)">
+      <circle r="14.5" fill="none" stroke="#d23b2f" stroke-width="1.8" />
+      <circle r="3.4" fill="#ffffff" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">E</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Faldor</text>
+    </g>
+
+    <!-- 2210 Keng -->
+    <g transform="translate(327,106)">
+      <circle r="3.4" fill="#ffffff" />
+      <circle cx="8" cy="-6.5" r="2.2" fill="#000000" stroke="#ffffff" stroke-width="0.9" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">C</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Keng</text>
+    </g>
+
+    <!-- 2310 Rhylanor -->
+    <g transform="translate(372,80)">
+      <circle r="3.8" fill="#ffffff" />
+      <use href="#naval-star" x="-9.5" y="-6.5" />
+      <circle cx="8.5" cy="-6.5" r="2.2" fill="#000000" stroke="#ffffff" stroke-width="0.9" />
+      <text y="-6.2" fill="#ffffff" font-size="7.8" font-weight="700">A</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Rhylanor</text>
+    </g>
+
+    <!-- 2409 Vanejen -->
+    <g transform="translate(417,54)">
+      <circle r="3.6" fill="#000000" stroke="#ffffff" stroke-width="1.2" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">B</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Vanejen</text>
+    </g>
+
+    <!-- 2510 Mora -->
+    <g transform="translate(462,80)">
+      <circle r="3.6" fill="#ffffff" />
+      <use href="#naval-star" x="-9" y="-6" />
+      <text y="-6" fill="#ffffff" font-size="7.5" font-weight="700">A</text>
+      <text y="22" fill="#ffffff" font-size="8.5">Mora</text>
+    </g>
+  </g>
+</svg>

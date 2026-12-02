@@ -6,13 +6,14 @@ import { createMap } from "../../src/instance.tsx";
 import { travellerMapSource } from "../../src/source.ts";
 import { EXPLORE_ZOOM_MAX, EXPLORE_ZOOM_MIN } from "../../src/jumpChart.ts";
 import {  COMPENDIUM_DATA, COMPENDIUM_ONLY, DEFAULT_HOME, DEFAULT_JUMP, HOME_SYSTEM, JUMP_RATING, MODULE_ID, ROOT_ID,
-  SCENE_FLAG, ZOOM_MAX, ZOOM_MIN, DARK_MAP, GM_FILTERS, GM_SNAP, SCENE_LOCAL, SCENE_STATE, SELECTED_HEX } from "./constants.ts";
+  ZOOM_MAX, ZOOM_MIN, DARK_MAP, GM_FILTERS, GM_SNAP, SCENE_LOCAL, SCENE_STATE, SELECTED_HEX } from "./constants.ts";
 import { Screen } from "./screen.tsx";
 import { installMapControls, installMapWindow, refreshMapWindow } from "./mapWindow.tsx";
 import { hideWorldTab, installWorldTab, openWorldTab, toolsElement, watchWorldTab } from "./sidebar.ts";
 import { installAstroChat, noteGmSync, onGmFiltersSetting, onGmSnapSetting } from "./chat.ts";
 import { setMapOpen } from "./astro.ts";
 import { importSectors, registerImportMenu } from "./importSectors.ts";
+import { ensureScene, isAstrogation, registerCreateSceneMenu } from "./scene.ts";
 import { prerenderAstrogation } from "./prerender.ts";
 import { installWorldActorSync } from "./actorWorld.ts";
 import { fileAstrogationPacks } from "./pack.ts";
@@ -150,6 +151,7 @@ Hooks.once("init", () => {
     default: null
   });
   registerImportMenu();
+  registerCreateSceneMenu();
   installMapControls();
   installWorldActorSync();
   installSceneMemory();
@@ -232,40 +234,6 @@ function zoomLimits(): { min: number; max: number } {
     min = low;
   }
   return { min, max };
-}
-
-/** True for the scene this module created. */
-function isAstrogation(scene: FoundryScene | null): boolean {
-  return scene?.getFlag(MODULE_ID, SCENE_FLAG) === true;
-}
-
-/** The Astrogation scene, if it has already been created. */
-function managedScene(): FoundryScene | null {
-  const scenes = game.scenes?.contents ?? [];
-  return scenes.find((scene) => isAstrogation(scene)) ?? null;
-}
-
-/** Create the Astrogation scene once and tell the GM it is in the navigation bar. */
-async function ensureScene(): Promise<void> {
-  if (managedScene()) return;
-  const created = await Scene.create({
-    name: "Astrogation",
-    navName: "Astrogation",
-    navigation: true,
-    width: 1600,
-    height: 900,
-    padding: 0,
-    backgroundColor: "#10151b",
-    grid: { type: gridless(), size: 100 },
-    tokenVision: false,
-    ownership: { default: observer() },
-    flags: { [MODULE_ID]: { [SCENE_FLAG]: true } }
-  });
-  const scene = Array.isArray(created) ? created[0] : created;
-
-  if (!scene) throw new Error("Foundry did not return the Astrogation scene.");
-  
-  ui.notifications.info("Astrogation is in the scene navigation bar.");
 }
 
 /** Open the World tab, cover the board, and render the map. */
@@ -382,17 +350,4 @@ function revealCanvas(): void {
   if (!hiddenCanvas) return;
   hiddenCanvas.element.style.display = hiddenCanvas.display;
   hiddenCanvas = null;
-}
-
-/** Foundry's gridless grid type, or 0 when that constant is missing. */
-function gridless(): number {
-  const types = (globalThis as { CONST?: { GRID_TYPES?: { GRIDLESS?: number } } }).CONST?.GRID_TYPES;
-  return typeof types?.GRIDLESS === "number" ? types.GRIDLESS : 0;
-}
-
-/** Foundry's observer ownership level, or 2 when that constant is missing. */
-function observer(): number {
-  const levels = (globalThis as { CONST?: { DOCUMENT_OWNERSHIP_LEVELS?: { OBSERVER?: number } } }).CONST
-    ?.DOCUMENT_OWNERSHIP_LEVELS;
-  return typeof levels?.OBSERVER === "number" ? levels.OBSERVER : 2;
 }

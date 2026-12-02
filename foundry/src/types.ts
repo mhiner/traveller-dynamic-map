@@ -249,7 +249,14 @@ declare global {
   interface FoundryScene {
     id: string;
     name: string;
+    thumb?: string | null;
+    background?: { src?: string | null };
+    initialLevel?: {
+      background?: { src?: string | null };
+      update?(data: Record<string, unknown>): Promise<unknown>;
+    } | null;
     getFlag(scope: string, key: string): unknown;
+    update?(data: Record<string, unknown>): Promise<unknown>;
   }
 
   interface FoundrySetting {

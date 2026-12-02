@@ -2,6 +2,7 @@ import { render } from "preact";
 import type { MapInstance } from "../../src/instance.tsx";
 import { EXPLORE_ZOOM_MAX, EXPLORE_ZOOM_MIN } from "../../src/jumpChart.ts";
 import {  DARK_MAP, DEFAULT_HOME, DEFAULT_JUMP, HOME_SYSTEM, JUMP_RATING, MAP_WINDOW, MODULE_ID, SELECTED_HEX, ZOOM_MAX, ZOOM_MIN } from "./constants.ts";
+import { placeTravellerMapTool } from "./sceneControls.ts";
 import { Screen } from "./screen.tsx";
 import "./types.ts";
 
@@ -30,7 +31,7 @@ export function installMapWindow(next: MapBinding): void {
   binding = next;
 }
 
-/** A Token-control button and an unbound keybinding that open or close the window. */
+/** An unbound keybinding and a Traveller toolbar button that open or close the window. */
 export function installMapControls(): void {
   game.keybindings.register(MODULE_ID, MAP_WINDOW, {
     name: "TRAVELLER_ASTROGATION.Keybindings.MapWindow.Name",
@@ -41,20 +42,8 @@ export function installMapControls(): void {
       return true;
     },
   });
-  Hooks.on("getSceneControlButtons", (...args: unknown[]) => {
-    const controls = args[0] as { tokens?: { tools?: Record<string, object> } } | undefined;
-    const tools = controls?.tokens?.tools;
-    if (!tools) return;
-    tools[MAP_WINDOW] = {
-      name: MAP_WINDOW,
-      order: 100,
-      title: "TRAVELLER_ASTROGATION.Controls.MapWindow.Title",
-      icon: "fa-solid fa-map",
-      button: true,
-      onChange: () => {
-        toggleMapWindow();
-      },
-    };
+  Hooks.on("getSceneControlButtons", (controls: unknown) => {
+    placeTravellerMapTool(controls, toggleMapWindow);
   });
 }
 
