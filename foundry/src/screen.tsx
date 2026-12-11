@@ -56,7 +56,7 @@ function freeRestore(): NonNullable<AstrogationProps["mapControl"]>["restore"] {
 }
 
 /** Astrogation view. Jump range, zoom, and ink come from module settings. A free camera does not read or write the scene view. */
-export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoomMax, dark, selectedOutline = false, tools = null, camera = "scene", sheetSide = "left" }: {
+export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoomMax, dark, selectedOutline = false, tools = null, camera = "scene", sheetSide = "left", onCreateWorldActor }: {
   view: MapInstance["View"];
   listen: MapInstance["on"];
   homeName: string;
@@ -70,6 +70,8 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
   camera?: "scene" | "free";
   /** Side of the chart for the system sheet. The scene keeps it on the left. */
   sheetSide?: "left" | "right";
+  /** World-actor link in the summary.*/
+  onCreateWorldActor?: (world: { sector: string; hex: string }) => void;
 }) {
   recallScene();
   const [currentWorld, setCurrentWorld] = useState(memory.currentWorld);
@@ -202,6 +204,7 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
             ships,
             systemShips,
             openShip: openShipActor,
+            createWorldActor: onCreateWorldActor,
             restore: sceneCamera ? restoredScene() : freeRestore(),
             reportQuery: sceneCamera ? rememberQuery : undefined,
             reportCamera: sceneCamera ? rememberCamera : undefined,

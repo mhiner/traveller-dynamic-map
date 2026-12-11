@@ -9,6 +9,7 @@ import "./types.ts";
 interface MapBinding {
   view: MapInstance["View"];
   listen: MapInstance["on"];
+  onCreateWorldActor?: (world: { sector: string; hex: string }) => void;
 }
 
 interface MapApplication {
@@ -90,6 +91,7 @@ function paint(target: HTMLElement): void {
       tools={null}
       camera="free"
       sheetSide="right"
+      onCreateWorldActor={binding.onCreateWorldActor}
     />,
     target,
   );

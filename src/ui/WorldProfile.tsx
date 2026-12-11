@@ -1,25 +1,42 @@
 import type { WorldProfile as Profile } from "../worldProfile.ts";
 
 /** The surveyed world: name, profile digits, trade codes, and bases. `onHide` makes the name and zone collapse the sheet. */
-export function WorldProfile({ profile, compact = false, onHide, ships = [], onOpenShip }: {
+export function WorldProfile({ profile, compact = false, onHide, ships = [], onOpenShip, onCreateActor }: {
   profile: Profile;
   compact?: boolean;
   onHide?: () => void;
   /** Ships at this system. A name opens that ship when onOpenShip is set. */
   ships?: readonly { id: string; name: string }[];
   onOpenShip?: (id: string) => void;
+  /** Runs the host's world-actor action. Omitted outside Foundry. */
+  onCreateActor?: () => void;
 }) {
+  const actorLink = onCreateActor ? (
+    <button type="button" className="world-actor-action" onClick={onCreateActor}>
+      ( Actor )
+    </button>
+  ) : null;
   return (
     <div className={`world-profile zone-${profile.zone}`}>
       <header className="world-profile-head">
         {onHide ? (
-          <button type="button" className="sheet-toggle" aria-expanded={true} onClick={onHide}>
-            <h2>{profile.name}</h2>
-            <span className="zone-badge">{profile.zoneLabel}</span>
-          </button>
+          <div className="sheet-toggle-row">
+            <div className="world-title-row">
+              <button type="button" className="sheet-toggle" aria-expanded={true} onClick={onHide}>
+                <h2>{profile.name}</h2>
+              </button>
+              {actorLink}
+            </div>
+            <button type="button" className="sheet-toggle sheet-toggle-zone" aria-expanded={true} onClick={onHide}>
+              <span className="zone-badge">{profile.zoneLabel}</span>
+            </button>
+          </div>
         ) : (
-          <div>
-            <h2>{profile.name}</h2>
+          <div className="world-title-head">
+            <div className="world-title-row">
+              <h2>{profile.name}</h2>
+              {actorLink}
+            </div>
             <p className="meta">Traveller Map · {profile.milieu}</p>
           </div>
         )}

@@ -105,6 +105,8 @@ export interface ExploreMapControl {
   systemShips?: readonly { id: string; name: string; sector: string; hex: string }[];
   /** Open the ship actor for an id from systemShips. The dev page omits this. */
   openShip?: (id: string) => void;
+  /** Create a world actor for a mapped world, as /astro actor does. The dev page omits this. */
+  createWorldActor?: (world: { sector: string; hex: string }) => void;
 }
 
 /** A search hit already knows where the world sits, even when the loaded record does not. */
@@ -142,14 +144,40 @@ function useMappedProfile(world: World | null): { profile: Profile | null; error
   return { profile, error };
 }
 
-/** The world name, and the zone when the sheet can be collapsed. */
-function SheetTitle({ name, zone, onHide }: { name: string; zone?: string; onHide?: () => void }) {
-  if (!onHide) return <h2>{name}</h2>;
-  return (
-    <button type="button" className="sheet-toggle" aria-expanded={true} onClick={onHide}>
-      <h2>{name}</h2>
-      {zone ? <span className="zone-badge">{zone}</span> : null}
+/** The world name, optional world actor link, and zone when the sheet can be collapsed. */
+function SheetTitle({ name, zone, onHide, onCreateActor }: {
+  name: string;
+  zone?: string;
+  onHide?: () => void;
+  onCreateActor?: () => void;
+}) {
+  const actorLink = onCreateActor ? (
+    <button type="button" className="world-actor-action" onClick={onCreateActor}>
+      ( Actor )
     </button>
+  ) : null;
+  if (!onHide) {
+    return (
+      <div className="world-title-row">
+        <h2>{name}</h2>
+        {actorLink}
+      </div>
+    );
+  }
+  return (
+    <div className="sheet-toggle-row">
+      <div className="world-title-row">
+        <button type="button" className="sheet-toggle" aria-expanded={true} onClick={onHide}>
+          <h2>{name}</h2>
+        </button>
+        {actorLink}
+      </div>
+      {zone ? (
+        <button type="button" className="sheet-toggle sheet-toggle-zone" aria-expanded={true} onClick={onHide}>
+          <span className="zone-badge">{zone}</span>
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -161,8 +189,16 @@ function shipsAt(world: World, listed: ExploreMapControl["systemShips"]): { id: 
   return listed.filter((ship) => ship.sector.trim().toLowerCase() === sector && ship.hex.trim().toLowerCase() === hex);
 }
 
+/** World-actor action for a mapped world, or undefined when the host does not create actors. */
+function createActorFor(world: World, control: ExploreMapControl | null): (() => void) | undefined {
+  const create = control?.createWorldActor;
+  if (!create || world.manual || !world.sector || !world.hex) return undefined;
+  const target = { sector: world.sector, hex: world.hex };
+  return () => create(target);
+}
+
 /** The world sheet, or a short note when the world is not on Traveller Map. */
-function PlaceProfile({ world, profile, error, compact = false, onHide, ships = [], onOpenShip }: {
+function PlaceProfile({ world, profile, error, compact = false, onHide, ships = [], onOpenShip, onCreateActor }: {
   world: World;
   profile: Profile | null;
   error: string;
@@ -170,20 +206,32 @@ function PlaceProfile({ world, profile, error, compact = false, onHide, ships = 
   onHide?: () => void;
   ships?: readonly { id: string; name: string }[];
   onOpenShip?: (id: string) => void;
+  onCreateActor?: () => void;
 }) {
   if (world.manual || !world.sector || !world.hex) {
     return (
       <div className="world-profile">
-        <SheetTitle name={world.name} onHide={onHide} />
+        <SheetTitle name={world.name} onHide={onHide} onCreateActor={onCreateActor} />
         <p className="meta">{world.uwp} · {world.zone} · {world.tradeCodes.join(" ") || "No trade codes"}</p>
         <p className="meta">This location is not on Traveller Map.</p>
       </div>
     );
   }
-  if (profile) return <WorldProfile profile={profile} compact={compact} onHide={onHide} ships={ships} onOpenShip={onOpenShip} />;
+  if (profile) {
+    return (
+      <WorldProfile
+        profile={profile}
+        compact={compact}
+        onHide={onHide}
+        ships={ships}
+        onOpenShip={onOpenShip}
+        onCreateActor={onCreateActor}
+      />
+    );
+  }
   return (
     <div className="world-profile">
-      <SheetTitle name={world.name} onHide={onHide} />
+      <SheetTitle name={world.name} onHide={onHide} onCreateActor={onCreateActor} />
       {error ? <p className="error">{error}</p> : <p className="meta">Loading the world profile…</p>}
     </div>
   );
@@ -502,6 +550,7 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
         onHide={hideSheet}
         ships={shipsAt(exploreWorld, mapControl?.systemShips)}
         onOpenShip={mapControl?.openShip}
+        onCreateActor={createActorFor(exploreWorld, mapControl)}
       />
     </div>
   ) : null;
@@ -616,8 +665,28 @@ export function Astrogation({ jumpRating, currentWorld, destination, route, inJu
       ) : null}
     </div>
   ) : null;
-  const sheetHere = shownHere ? <PlaceProfile world={shownHere} profile={hereSheet.profile} error={hereSheet.error} compact={tools != null} ships={shipsAt(shownHere, mapControl?.systemShips)} onOpenShip={mapControl?.openShip} /> : null;
-  const sheetThere = shownThere ? <PlaceProfile world={shownThere} profile={destinationSheet.profile} error={destinationSheet.error} compact={tools != null} ships={shipsAt(shownThere, mapControl?.systemShips)} onOpenShip={mapControl?.openShip} /> : null;
+  const sheetHere = shownHere ? (
+    <PlaceProfile
+      world={shownHere}
+      profile={hereSheet.profile}
+      error={hereSheet.error}
+      compact={tools != null}
+      ships={shipsAt(shownHere, mapControl?.systemShips)}
+      onOpenShip={mapControl?.openShip}
+      onCreateActor={createActorFor(shownHere, mapControl)}
+    />
+  ) : null;
+  const sheetThere = shownThere ? (
+    <PlaceProfile
+      world={shownThere}
+      profile={destinationSheet.profile}
+      error={destinationSheet.error}
+      compact={tools != null}
+      ships={shipsAt(shownThere, mapControl?.systemShips)}
+      onOpenShip={mapControl?.openShip}
+      onCreateActor={createActorFor(shownThere, mapControl)}
+    />
+  ) : null;
   const tradeTable = trade && shownHere && shownThere ? trade(shownHere, shownThere) : null;
   if (tools) {
     const sheets = exploring ? (exploreProfile ?? <p className="meta">No world selected.</p>) : here ? (

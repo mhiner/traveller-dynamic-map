@@ -561,6 +561,14 @@ async function whisper(text: string, options?: WhisperOptions): Promise<void> {
   }, { messageMode: "self" });
 }
 
+/** Create a world actor and whisper the result, as /astro actor does for one world. */
+export function requestWorldActor(target: { sector: string; hex: string }): void {
+  void createTravellerWorld(target).then((text) => whisper(text)).catch((reason: unknown) => {
+    const message = reason instanceof Error ? reason.message : "The world actor could not be created.";
+    void whisper(message);
+  });
+}
+
 /** Create the world actor, or report the one already filed. */
 async function whisperActor(name: string | null): Promise<void> {
   const ticket = ++actorTicket;
@@ -570,7 +578,7 @@ async function whisperActor(name: string | null): Promise<void> {
       await whisper("Select a world on the map, or name one. Usage: /astro actor <world>.");
       return;
     }
-    await whisper(await createTravellerWorld(chosen));
+    requestWorldActor(chosen);
     return;
   }
   const found = await searchWorlds(name, null);
@@ -589,7 +597,7 @@ async function whisperActor(name: string | null): Promise<void> {
     );
     return;
   }
-  await whisper(await createTravellerWorld(hits[0]));
+  requestWorldActor(hits[0]);
 }
 
 /** The selected world, or the centered world when nothing is selected. */
@@ -648,10 +656,7 @@ function attachFinds(message: unknown, html: HTMLElement): void {
       event.preventDefault();
       event.stopPropagation();
       if (actorPick) {
-        void createTravellerWorld(hit).then((text) => whisper(text)).catch((reason: unknown) => {
-          const message = reason instanceof Error ? reason.message : "The world actor could not be created.";
-          void whisper(message);
-        });
+        requestWorldActor(hit);
         return;
       }
       if (routeJump !== null) {

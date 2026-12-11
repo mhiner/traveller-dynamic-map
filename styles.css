@@ -258,6 +258,42 @@ details.panel > summary {
 
 .world-profile-head h2 { margin-bottom: 0.15rem; }
 
+.world-title-head { min-width: 0; }
+
+.world-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+  margin-bottom: 0.15rem;
+}
+
+.world-title-row h2 { margin: 0; }
+
+button.world-actor-action {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button.world-actor-action:hover { color: var(--accent); border-color: transparent; }
+
 .world-profile-head .meta { margin: 0; }
 
 .zone-badge {
