@@ -204,7 +204,7 @@ export function Screen({ view: View, listen, homeName, jumpRating, zoomMin, zoom
             ships,
             systemShips,
             openShip: openShipActor,
-            createWorldActor: onCreateWorldActor,
+            createWorldActor: game.user?.isGM ? onCreateWorldActor : undefined,
             restore: sceneCamera ? restoredScene() : freeRestore(),
             reportQuery: sceneCamera ? rememberQuery : undefined,
             reportCamera: sceneCamera ? rememberCamera : undefined,

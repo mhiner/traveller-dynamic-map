@@ -10,6 +10,7 @@ import {
   matchingWorld,
   planetHex,
   sectorHex,
+  compendiumActorLink,
   worldActorFields,
   worldCoordinates,
   worldFolderNames,
@@ -75,8 +76,8 @@ Deno.test("world actor", async (test) => {
 
   await test.step("treats the same world, or the same name in the destination folder, as already created", () => {
     const actors: ExistingWorld[] = [
-      { name: "Regina", type: "world", sector: "Spinward Marches", x: 19, y: 10, folderId: "other" },
-      { name: "Regina", type: "world", sector: "", x: 0, y: 0, folderId: "subsector" },
+      { id: "w1", name: "Regina", type: "world", sector: "Spinward Marches", x: 19, y: 10, folderId: "other" },
+      { id: "w2", name: "Regina", type: "world", sector: "", x: 0, y: 0, folderId: "subsector" },
     ];
     assertEquals(matchingWorld(actors, { name: "regina", sector: "Spinward Marches", x: 19, y: 10 }, null)?.folderId, "other");
     assertEquals(matchingWorld(actors, { name: "Regina", sector: "Solomani Rim", x: 1, y: 1 }, "subsector")?.folderId, "subsector");
@@ -144,5 +145,20 @@ Deno.test("world actor", async (test) => {
     assertEquals(actorUpdateMatters(null), false);
     assertEquals(sectorSyncAction(true), "defer");
     assertEquals(sectorSyncAction(false), "write");
+  });
+
+  await test.step("builds a compendium content link from the actor id", () => {
+    assertEquals(
+      compendiumActorLink("traveller-astrogation.worlds", "abc", "Regina"),
+      "@UUID[Compendium.traveller-astrogation.worlds.Actor.abc]{Regina}",
+    );
+    assertEquals(
+      compendiumActorLink("traveller-astrogation.worlds", "abc", "A}B"),
+      "@UUID[Compendium.traveller-astrogation.worlds.Actor.abc]{AB}",
+    );
+    assertEquals(
+      compendiumActorLink("traveller-astrogation.worlds", "abc", "   "),
+      "@UUID[Compendium.traveller-astrogation.worlds.Actor.abc]{World}",
+    );
   });
 });
