@@ -69,6 +69,16 @@ await Deno.remove(staging, { recursive: true });
 if (!zipStatus.success) Deno.exit(zipStatus.code);
 console.log(`Wrote ${zipUrl.pathname}`);
 
+/** The package listing files. Foundry installs module.zip and reads module.json from here. */
+const releaseDir = new URL("release/", here);
+await Deno.mkdir(releaseDir, { recursive: true });
+const releaseZip = new URL("module.zip", releaseDir);
+const releaseManifest = new URL("module.json", releaseDir);
+await Deno.copyFile(zipUrl, releaseZip);
+await Deno.copyFile(manifestUrl, releaseManifest);
+console.log(`Wrote ${releaseZip.pathname}`);
+console.log(`Wrote ${releaseManifest.pathname}`);
+
 /** Copy one built file into the staging module. */
 async function copyFile(from: URL, to: string): Promise<void> {
   await Deno.writeFile(to, await Deno.readFile(from));

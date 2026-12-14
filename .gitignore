@@ -7,3 +7,5 @@ foundry/styles/map.css
 foundry/*.zip
 foundry/packs/**
 
+foundry/release/module.json
+foundry/release/module.zip
