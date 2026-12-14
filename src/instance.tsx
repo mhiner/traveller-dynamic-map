@@ -110,6 +110,7 @@ export function createMap(options: MapOptions): MapInstance {
         watchers.delete(listener);
       };
     }, []);
+    // @ts-ignore: react is implied to be made avaialable by the containing project. I did not want to carry a separate copy
     return <Astrogation key={generation} {...props} />;
   }
 

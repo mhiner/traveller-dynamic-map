@@ -10,7 +10,7 @@ import {  COMPENDIUM_DATA, COMPENDIUM_ONLY, DEFAULT_HOME, DEFAULT_JUMP, HOME_SYS
 import { Screen } from "./screen.tsx";
 import { installMapControls, installMapWindow, refreshMapWindow } from "./mapWindow.tsx";
 import { hideWorldTab, installWorldTab, openWorldTab, toolsElement, watchWorldTab } from "./sidebar.ts";
-import { installAstroChat, noteGmSync, onGmFiltersSetting, onGmSnapSetting } from "./chat.ts";
+import { installAstroChat, noteGmSync, onGmFiltersSetting, onGmSnapSetting, requestWorldActor } from "./chat.ts";
 import { setMapOpen } from "./astro.ts";
 import { importSectors, registerImportMenu } from "./importSectors.ts";
 import { ensureScene, isAstrogation, registerCreateSceneMenu } from "./scene.ts";
@@ -32,7 +32,7 @@ const map = createMap({
 /** Subscribe to location and destination changes from that map. */
 const listen = map.on.bind(map);
 
-installMapWindow({ view: map.View, listen });
+installMapWindow({ view: map.View, listen, onCreateWorldActor: requestWorldActor });
 
 /** The map node on the board. It stays for the session and is detached when the scene closes. */
 let host: HTMLElement | null = null;
@@ -266,6 +266,7 @@ async function showMap(): Promise<void> {
         element: toolsElement,
         portal: (children, element) => createPortal(children as never, element),
       } : null}
+      onCreateWorldActor={requestWorldActor}
     />,
     node,
   );

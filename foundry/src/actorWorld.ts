@@ -127,12 +127,19 @@ export function worldActorFields(world: WorldActorSource): WorldActorFields | nu
 }
 
 export interface ExistingWorld {
+  id: string;
   name: string;
   type: string;
   sector: string;
   x: number;
   y: number;
   folderId: string | null;
+}
+
+/** A chat content link that opens this compendium actor. */
+export function compendiumActorLink(collection: string, id: string, label: string): string {
+  const text = label.replaceAll("}", "").trim() || "World";
+  return `@UUID[Compendium.${collection}.Actor.${id}]{${text}}`;
 }
 
 /** An existing actor for this world: the same name at the same hex, or the same name already in the destination folder. */
@@ -372,10 +379,10 @@ async function createTravellerWorldNow(target: { sector: string; hex: string }, 
   const actors = await actorsInPack(pack);
   const placed = matchingWorld(actors, { name, sector: surveyed.sector, x: fields.x, y: fields.y }, null);
   
-  if (placed) return `${name} (${surveyed.sector} ${surveyed.hex}) already has a world actor in the ${WORLDS_PACK_LABEL} compendium.`;
+  if (placed) return `${createWorldLink(pack, placed.id, name)} (${surveyed.sector} ${surveyed.hex}) already has a world actor in the ${WORLDS_PACK_LABEL} compendium.`;
   const folderId = await ensureWorldFolder(pack, fields.folders);
   const filed = matchingWorld(await actorsInPack(pack), { name, sector: surveyed.sector, x: fields.x, y: fields.y }, folderId);
-  if (filed) return `${name} already exists in ${fields.folders.join("/")}.`;
+  if (filed) return `${createWorldLink(pack, filed.id, name)} already exists in ${fields.folders.join("/")}.`;
   const created: FoundryActor | null = one(await Actor.create({
     name,
     type: "world",
@@ -413,7 +420,14 @@ async function createTravellerWorldNow(target: { sector: string; hex: string }, 
     },
   }, { pack: pack.collection }));
   if (!created) return `${name} could not be created.`;
-  return `Created the world actor ${name} in the ${WORLDS_PACK_LABEL} compendium (${fields.folders.join("/")}).`;
+  return `Created the world actor ${createWorldLink(pack, created.id, name)} in the ${WORLDS_PACK_LABEL} compendium (${fields.folders.join("/")}).`;
+}
+
+/** The world name as a content link when the compendium actor id is known. */
+function createWorldLink(pack: FoundryPack, id: string, name: string): string {
+  const actorId = id.trim();
+  if (!actorId || !pack.collection) return name;
+  return compendiumActorLink(pack.collection, actorId, name);
 }
 
 /** The worlds compendium, if it has been created. */
@@ -458,6 +472,7 @@ async function actorsInPack(pack: FoundryPack): Promise<ExistingWorld[]> {
 function actorFromIndex(entry: FoundryIndexEntry): ExistingWorld {
   const location = entry.system?.world?.location;
   return {
+    id: entry._id,
     name: entry.name,
     type: entry.type ?? (location ? "world" : ""),
     sector: typeof location?.sector === "string" ? location.sector : "",
@@ -472,6 +487,7 @@ function actorFromDocument(doc: FoundryDocument, entry: FoundryIndexEntry): Exis
   const actor = doc as unknown as FoundryActor;
   const location = actor.system?.world?.location;
   return {
+    id: actor.id || entry._id,
     name: actor.name || entry.name,
     type: actor.type || entry.type || "",
     sector: typeof location?.sector === "string" ? location.sector : "",
